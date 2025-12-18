@@ -35,7 +35,7 @@ router.get(
   (req, res) => {
 
     const query = `
-      SELECT role_id, role_name
+      SELECT role_id, role_name,role_description
       FROM roles_table
       WHERE role_status = 1            
       ORDER BY role_name
