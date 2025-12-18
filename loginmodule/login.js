@@ -5,7 +5,7 @@ const cors = require('cors');
 
 const router = express.Router();
 
-// Middleware to allow CORS if needed
+
 router.use(cors());
 router.use(express.json());
 
@@ -19,7 +19,7 @@ router.post("/login", async (req, res) => {
     const query = "SELECT * FROM user_table WHERE BINARY user_name = ? AND BINARY user_pass = ?";
 
     try {
-        // Use the promise-based query
+      
         const result = await dbconnect.query(query, [user_name, user_pass]);
 
         if (!result || result.length === 0) {
@@ -28,7 +28,7 @@ router.post("/login", async (req, res) => {
 
         const user = { id: result[0].user_id, username: result[0].user_name };
 
-        // Generate JWT
+        
         jwt.sign({ user }, process.env.JWT_SECRET || "secretkey", { expiresIn: "1h" }, (err, token) => {
             if (err) {
                 console.error(err);
