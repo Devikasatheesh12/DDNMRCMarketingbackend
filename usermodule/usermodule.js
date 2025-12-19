@@ -10,7 +10,7 @@ router.use(cors());
 router.use(express.json());
 
 router.get("/findallusers", verifytoken.verifyToken, (req, res) => {
-  const query = "SELECT user_id, user_name, user_role FROM user_table";
+  const query = `SELECT  u.user_id,u.user_name,r.role_name FROM user_table u JOIN roles_table r ON u.user_role = r.role_id WHERE r.role_status = 1`;
   
   jwt.verify(req.session.token, "secretkey", (err, authData) => {
     if (err) {
