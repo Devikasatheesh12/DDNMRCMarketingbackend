@@ -1,77 +1,75 @@
-const express = require('express');
-const dbconnect = require('../dbconnection');
-const jwt = require('jsonwebtoken');
-const cors = require('cors');
+const express = require("express");
+const dbconnect = require("../dbconnection");
 const verifytoken = require("../tokenverify");
+
 const router = express.Router();
 
+/**
+ * GET: Fetch all active users with roles
+ */
+router.get("/findallusers", verifytoken.verifyToken, async (req, res) => {
+  const query = `
+    SELECT  
+      u.user_id,
+      u.user_name,
+      u.user_staffname,
+      u.user_status,
+      r.role_status,
+      r.role_name
+    FROM user_table u
+    JOIN roles_table r 
+      ON u.user_role = r.role_id
+    WHERE r.role_status = 1
+      AND u.user_status = 1
+  `;
 
-router.use(cors());
-router.use(express.json());
+  try {
+    const result = await dbconnect.query(query);
 
-router.get("/findallusers", verifytoken.verifyToken, (req, res) => {
-  const query = `SELECT  
-  u.user_id,
-  u.user_name,
-  u.user_staffname,
-  user_status,
-  role_status,
-  r.role_name
-FROM user_table u
-JOIN roles_table r 
-  ON u.user_role = r.role_id
-WHERE r.role_status = 1
-  AND u.user_status = 1;
-`;
-
-  jwt.verify(req.session.token, "secretkey", (err, authData) => {
-    if (err) {
-      res.sendStatus(403);
-    } else {
-      dbconnect.query(query, (error, result) => {
-        if (!result) {
-          res.json({ status: "Not Found" });
-        } else {
-          res.json({ response: result, authData });
-        }
-      });
+    if (!result || result.length === 0) {
+      return res.json({ status: "Not Found", users: [] });
     }
-  });
-});
 
-
-
-router.get(
-  "/findallroles",
-  verifytoken.verifyToken,
-  (req, res) => {
-
-    const query = `
-      SELECT role_id, role_name,role_description,role_status
-      FROM roles_table
-      WHERE role_status = 1            
-      ORDER BY role_name
-    `;
-
-    jwt.verify(req.token, "secretkey", (err, authData) => {
-      if (err) {
-        res.sendStatus(403);
-      } else {
-        dbconnect.query(query, (error, result) => {
-          if (error) {
-            res.status(500).json({ status: "Database Error", error });
-          } else if (result.length === 0) {
-            res.json({ status: "Not Found" });
-          } else {
-            res.json({ response: result, authData });
-          }
-        });
-      }
+    return res.json({ status: "Success", users: result });
+  } catch (err) {
+    return res.status(500).json({
+      status: "Database Error",
+      error: err.message,
     });
   }
-);
+});
 
-router.get("/activeRoles", verifytoken.verifyToken, (req, res) => {
+/**
+ * GET: Fetch all active roles
+ */
+router.get("/findallroles", verifytoken.verifyToken, async (req, res) => {
+  const query = `
+    SELECT role_id, role_name, role_description, role_status
+    FROM roles_table
+    WHERE role_status = 1
+    ORDER BY role_name
+  `;
+
+  try {
+    const result = await dbconnect.query(query);
+
+    if (!result || result.length === 0) {
+      return res.json({ status: "Not Found", roles: [] });
+    }
+
+    return res.json({ status: "Success", roles: result });
+  } catch (err) {
+    return res.status(500).json({
+      status: "Database Error",
+      error: err.message,
+    });
+  }
+});
+
+/**
+ * GET: Active roles (minimal)
+ */
+router.get("/activeRoles", verifytoken.verifyToken, async (req, res) => {
   const query = `
     SELECT role_id, role_name
     FROM roles_table
@@ -79,64 +77,56 @@ router.get("/activeRoles", verifytoken.verifyToken, (req, res) => {
     ORDER BY role_name
   `;
 
+  try {
+    const result = await dbconnect.query(query);
 
-  jwt.verify(req.token, "secretkey", (err, authData) => {
-    if (err) {
-      return res.sendStatus(403);
-    }
-
-    dbconnect.query(query, (error, result) => {
-      if (error) {
-        return res.status(500).json({ status: "Database Error", error });
-      }
-
-      if (!result || result.length === 0) {
-        return res.json({ status: "Not Found", roles: [] });
-      }
-
-      res.json({ status: "Success", roles: result, authData });
+    return res.json({
+      status: "Success",
+      roles: result || [],
     });
-  });
+  } catch (err) {
+    return res.status(500).json({
+      status: "Database Error",
+      error: err.message,
+    });
+  }
 });
 
+/**
+ * POST: Add user
+ * NOTE: You SHOULD enforce admin role here
+ */
+router.post("/adduser", verifytoken.verifyToken, async (req, res) => {
+  const { user_name, user_display, user_password, user_role } = req.body;
 
-router.post("/adduser", verifytoken.verifyToken, (req, res) => {
+  if (!user_name || !user_display || !user_password || !user_role) {
+    return res.status(400).json({
+      status: "fail",
+      message: "Missing required fields",
+    });
+  }
+
   const query = `
     INSERT INTO user_table
-    (user_name, user_staffname, user_pass, user_role)
-    VALUES (?, ?, ?, ?)
+      (user_name, user_staffname, user_pass, user_role, user_crtdby, user_updby)
+    VALUES (?, ?, ?, ?, 1, 1)
   `;
 
+  try {
+    await dbconnect.query(query, [
+      user_name,
+      user_display,
+      user_password,
+      user_role,
+    ]);
 
-  jwt.verify(req.session.token, "secretkey", (err, authData) => {
-    if (err) {
-      return res.sendStatus(403);
-    }
-
-    dbconnect.query(
-      query,
-      [
-        req.body.user_name,
-        req.body.user_display,
-        req.body.user_password,
-        req.body.user_role,
-      ],
-      (error, result) => {
-        if (error) {
-          return res.json({ status: "fail", error: error.sqlMessage });
-        }
-        res.json({ status: "success" });
-      }
-    );
-  });
+    return res.json({ status: "success" });
+  } catch (err) {
+    return res.status(400).json({
+      status: "fail",
+      error: err.message,
+    });
+  }
 });
-
-
-
-
-
-
-
-
 
 module.exports = router;
