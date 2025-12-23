@@ -10,7 +10,19 @@ router.use(cors());
 router.use(express.json());
 
 router.get("/findallusers", verifytoken.verifyToken, (req, res) => {
-  const query = `SELECT  u.user_id,u.user_name,r.role_name FROM user_table u JOIN roles_table r ON u.user_role = r.role_id WHERE r.role_status = 1`;
+  const query = `SELECT  
+  u.user_id,
+  u.user_name,
+  u.user_staffname,
+  user_status,
+  role_status,
+  r.role_name
+FROM user_table u
+JOIN roles_table r 
+  ON u.user_role = r.role_id
+WHERE r.role_status = 1
+  AND u.user_status = 1;
+`;
 
   jwt.verify(req.session.token, "secretkey", (err, authData) => {
     if (err) {
@@ -35,7 +47,7 @@ router.get(
   (req, res) => {
 
     const query = `
-      SELECT role_id, role_name,role_description
+      SELECT role_id, role_name,role_description,role_status
       FROM roles_table
       WHERE role_status = 1            
       ORDER BY role_name
