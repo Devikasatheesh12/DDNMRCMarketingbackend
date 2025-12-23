@@ -1,38 +1,26 @@
-const mysql = require("mysql");
+const mysql = require("mysql2/promise");
 
-const db_config = {
+const pool = mysql.createPool({
   host: "127.0.0.1",
   user: "root",
   password: "password",
   database: "ddcmarketing",
-  multipleStatements: true,
-  connectionLimit: 10
-};
-
-const pool = mysql.createPool(db_config);
-
-// Test connection
-pool.getConnection((err, connection) => {
-  if (err) {
-    console.error("MySQL connection error:", err.message);
-    return;
-  }
-  console.log("MySQL connected successfully");
-  connection.release();
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
 });
 
-// Export an object with both pool and query function
-module.exports = {
-  pool,
-  query: function (sql, params = []) {
-    return new Promise((resolve, reject) => {
-      pool.query(sql, params, (err, result) => {
-        if (err) {
-          console.error("DB Query Error:", err);
-          return reject(err);
-        }
-        resolve(result);
-      });
-    });
+/**
+ * Execute a SQL query safely
+ */
+async function query(sql, params = []) {
+  try {
+    const [rows] = await pool.execute(sql, params);
+    return rows;
+  } catch (err) {
+    console.error("DB Query Error:", err.message);
+    throw err;
   }
-};
+}
+
+module.exports = { query };
