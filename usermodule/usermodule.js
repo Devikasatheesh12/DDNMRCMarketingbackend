@@ -200,6 +200,284 @@ WHERE u.user_id = ?
   }
 });
 
+router.post("/updateuser", verifytoken.verifyToken, async (req, res) => {
+  const {
+    user_name,
+    user_display,
+    user_role,
+    user_password,
+    user_status,
+    user_updby,
+    user_id,
+  } = req.body;
+
+  if (!user_id || !user_name || !user_role) {
+    return res.status(400).json({
+      status: "fail",
+      message: "Missing required fields",
+    });
+  }
+
+  const query = `
+    UPDATE user_table
+    SET user_name = ?, user_staffname = ?, user_role = ?, user_pass = ?, user_status = ?, user_updby = ?
+    WHERE user_id = ?
+  `;
+
+  try {
+    await dbconnect.query(query, [
+      user_name,
+      user_display,
+      user_role,
+      user_password,
+      user_status,
+      user_updby,
+      user_id,
+    ]);
+
+    return res.json({ status: "success" });
+  } catch (err) {
+    console.error("Update error:", err);
+    return res.status(400).json({
+      status: "fail",
+      error: err.message,
+    });
+  }
+});
+
+//editroledata
+router.get("/editroles/:role_id", verifytoken.verifyToken, async (req, res) => {
+  const query = `
+    SELECT *
+    FROM roles_table
+    WHERE role_id = ?
+  `;
+
+  try {
+    const [rows] = await dbconnect.query(query, [req.params.role_id]);
+
+    return res.json({
+      status: "Success",
+      response: rows,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      status: "Database Error",
+      error: err.message,
+    });
+  }
+});
+
+// updaterole
+router.post("/updateroles", verifytoken.verifyToken, async (req, res) => {
+  const { role_name, role_description, role_status, role_updby, role_id } = req.body;
+
+  // Validate required fields
+  if (!role_id || !role_name) {
+    return res.status(400).json({
+      status: "fail",
+      message: "Missing required fields",
+    });
+  }
+
+  const query = `
+    UPDATE roles_table
+    SET role_name = ?, role_description = ?, role_status = ?, role_updby = ?
+    WHERE role_id = ?
+  `;
+
+  try {
+    // Execute query
+    const result = await dbconnect.query(query, [
+      role_name,
+      role_description,
+      role_status,
+      role_updby,
+      role_id,
+    ]);
+
+    // If using your wrapper, check result.affectedRows
+    if (!result.affectedRows || result.affectedRows === 0) {
+      return res.status(404).json({
+        status: "fail",
+        message: "Role not found or no changes made",
+      });
+    }
+
+    return res.json({ status: "success" });
+  } catch (err) {
+    console.error("Role update error:", err);
+    return res.status(500).json({
+      status: "fail",
+      error: err.message,
+    });
+  }
+});
+
+// delete role 
+router.post("/deleteroles/:role_id", verifytoken.verifyToken, async (req, res) => {
+  const { role_id } = req.params;
+
+  if (!role_id) {
+    return res.status(400).json({
+      status: "fail",
+      message: "Missing role_id",
+    });
+  }
+
+  const query = "DELETE FROM roles_table WHERE role_id = ?";
+
+  try {
+    const result = await dbconnect.query(query, [role_id]);
+
+    // Check if a row was actually deleted
+    if (!result.affectedRows || result.affectedRows === 0) {
+      return res.status(404).json({
+        status: "fail",
+        message: "Role not found or already deleted",
+      });
+    }
+
+    return res.json({
+      status: "success",
+      message: "Role deleted successfully",
+    });
+  } catch (err) {
+    console.error("Delete role error:", err);
+    return res.status(500).json({
+      status: "fail",
+      error: err.message,
+    });
+  }
+});
+
+
+// Delete user
+router.post("/deleteuser/:user_id", verifytoken.verifyToken, async (req, res) => {
+  const { user_id } = req.params;
+
+  if (!user_id) {
+    return res.status(400).json({ status: "fail", message: "Missing user_id" });
+  }
+
+  const query = "DELETE FROM user_table WHERE user_id = ?";
+
+  try {
+    const result = await dbconnect.query(query, [user_id]); // no destructuring
+    console.log("Delete result:", result);
+
+    // For mysql2 without destructuring, result might be [rows, fields]
+    // So let's handle both cases
+    const affectedRows = Array.isArray(result) ? result[0].affectedRows : result.affectedRows;
+
+    if (!affectedRows || affectedRows === 0) {
+      return res.status(404).json({ status: "fail", message: "User not found or already deleted" });
+    }
+
+    return res.json({ status: "success", message: "User deleted successfully" });
+  } catch (err) {
+    console.error("Delete user error:", err);
+    return res.status(500).json({ status: "fail", error: err.message });
+  }
+});
+
+
+router.get(
+  "/fetchurlbasedonrole/:userpgm_pgm/:user_id",
+  verifytoken.verifyToken,
+  async (req, res) => {
+    const { userpgm_pgm, user_id } = req.params;
+
+    const query = `
+      SELECT 
+        pgm_id, 
+        pgm_menu, 
+        pgm_icon, 
+        pgm_parent, 
+        pgm_url, 
+        pgm_status
+      FROM programs_tbl 
+      WHERE FIND_IN_SET(pgm_id, (
+        SELECT x.userpgm_programs
+        FROM userpgm_tbl x
+        JOIN user_table y 
+          ON y.user_role = x.userpgm_pgm
+        WHERE y.user_role = ? AND y.user_id = ?
+      ));
+    `;
+
+    try {
+      const result = await dbconnect.query(query, [userpgm_pgm, user_id]);
+
+      if (!result || result.length === 0) {
+        return res.json({
+          status: "Not Found",
+          data: [],
+        });
+      }
+
+      return res.json({
+        status: "Success",
+        data: result,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        status: "Database Error",
+        error: err.message,
+      });
+    }
+  }
+);
+
+router.get(
+  "/fetchprogrambasedonrole/:userpgm_pgm/:user_id",
+  verifytoken.verifyToken,
+  async (req, res) => {
+    const { userpgm_pgm, user_id } = req.params;
+
+    const query = `
+      SELECT 
+        pgm_id,
+        pgm_menu,
+        pgm_icon,
+        pgm_parent,
+        pgm_url
+      FROM programs_tbl
+      WHERE pgm_status = 1
+        AND FIND_IN_SET(
+          pgm_id,
+          (
+            SELECT x.userpgm_programs
+            FROM userpgm_tbl x
+            JOIN user_table y
+              ON y.user_role = x.userpgm_pgm
+            WHERE y.user_role = ? AND y.user_id = ?
+          )
+        );
+    `;
+
+    try {
+      const result = await dbconnect.query(query, [userpgm_pgm, user_id]);
+
+      if (!result || result.length === 0) {
+        return res.json({
+          status: "Not Found",
+          data: [],
+        });
+      }
+
+      return res.json({
+        status: "Success",
+        data: result,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        status: "Database Error",
+        error: err.message,
+      });
+    }
+  }
+);
 
 
 module.exports = router;
