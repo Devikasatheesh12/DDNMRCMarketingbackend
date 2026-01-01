@@ -47,8 +47,7 @@ router.get("/findallmenu", verifytoken.verifyToken, async (req, res) => {
     const query = `
     SELECT *
     FROM programs_tbl
-    WHERE pgm_status = 1
-    ORDER BY pgm_id
+  
   `;
 
     try {

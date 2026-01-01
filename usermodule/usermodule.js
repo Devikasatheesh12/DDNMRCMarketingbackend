@@ -389,22 +389,35 @@ router.get(
     const { userpgm_pgm, user_id } = req.params;
 
     const query = `
-      SELECT 
-        pgm_id, 
-        pgm_menu, 
-        pgm_icon, 
-        pgm_parent, 
-        pgm_url, 
-        pgm_status
-      FROM programs_tbl 
-      WHERE FIND_IN_SET(pgm_id, (
-        SELECT x.userpgm_programs
-        FROM userpgm_tbl x
-        JOIN user_table y 
-          ON y.user_role = x.userpgm_pgm
-        WHERE y.user_role = ? AND y.user_id = ?
-      ));
-    `;
+  SELECT 
+    pgm_id, 
+    pgm_menu, 
+    pgm_icon, 
+    pgm_parent, 
+    pgm_url, 
+    pgm_status
+  FROM programs_tbl 
+  WHERE FIND_IN_SET(pgm_id, (
+    SELECT x.userpgm_programs
+    FROM userpgm_tbl x
+    JOIN user_table y 
+      ON y.user_role = x.userpgm_pgm
+    WHERE y.user_role = ? AND y.user_id = ?
+  ))
+
+  UNION
+
+  SELECT 
+    pgm_id, 
+    pgm_menu, 
+    pgm_icon, 
+    pgm_parent, 
+    pgm_url, 
+    pgm_status
+  FROM programs_tbl
+  WHERE pgm_id IN (11,12);
+`;
+
 
     try {
       const result = await dbconnect.query(query, [userpgm_pgm, user_id]);
@@ -435,25 +448,37 @@ router.get(
   async (req, res) => {
     const { userpgm_pgm, user_id } = req.params;
 
-    const query = `
-      SELECT 
-        pgm_id,
-        pgm_menu,
-        pgm_icon,
-        pgm_parent,
-        pgm_url
-      FROM programs_tbl
-      WHERE pgm_status = 1
-        AND FIND_IN_SET(
-          pgm_id,
-          (
-            SELECT x.userpgm_programs
-            FROM userpgm_tbl x
-            JOIN user_table y
-              ON y.user_role = x.userpgm_pgm
-            WHERE y.user_role = ? AND y.user_id = ?
-          )
-        );
+    const query = `SELECT  pgm_id,
+  pgm_menu,
+  pgm_icon,
+  pgm_parent,
+  pgm_url
+FROM programs_tbl
+WHERE pgm_status = 1
+  AND FIND_IN_SET(
+    pgm_id,
+    (
+      SELECT x.userpgm_programs
+      FROM userpgm_tbl x
+      JOIN user_table y
+        ON y.user_role = x.userpgm_pgm
+      WHERE y.user_role = ? 
+        AND y.user_id = ?
+    )
+  )
+
+UNION
+
+SELECT 
+  pgm_id,
+  pgm_menu,
+  pgm_icon,
+  pgm_parent,
+  pgm_url
+FROM programs_tbl
+WHERE pgm_id IN (11,12)
+  AND pgm_status = 1;
+
     `;
 
     try {
@@ -478,6 +503,7 @@ router.get(
     }
   }
 );
+
 
 
 module.exports = router;

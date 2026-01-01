@@ -16,11 +16,13 @@ const basepage = require("./loginmodule/login");
 const userpage = require("./usermodule/usermodule");
 const menupage = require("./usermodule/menu");
 const programpage = require("./usermodule/programs");
+const staffpage = require("./staffmodule/staff");
 
 // Mount with prefixes (IMPORTANT)
 app.use("/auth", basepage);
 app.use("/users", userpage);
 app.use("/menu", menupage);
 app.use("/prog", programpage);
+app.use("/staff", staffpage);
 
 app.listen(7500, () => console.log("Server started on port 7500"));
