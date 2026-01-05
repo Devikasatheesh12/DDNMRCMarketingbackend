@@ -220,7 +220,10 @@ router.post(
 
             const query = "DELETE FROM staff_table WHERE staff_id = ?";
 
-            const [result] = await dbconnect.query(query, [staff_id]);
+            const result = await dbconnect.query(query, [staff_id]); // <-- fix here
+
+            // If using mysql2/promise and execute, you can destructure like this:
+            // const [result] = await dbconnect.execute(query, [staff_id]);
 
             if (result.affectedRows === 0) {
                 return res.json({
@@ -245,16 +248,25 @@ router.post(
 );
 
 
+
 //editstaff
 router.get("/editstaff/:staff_id", verifytoken.verifyToken, async (req, res) => {
     try {
         const { staff_id } = req.params;
-
         console.log("Requested staff_id:", staff_id);
 
-        const query = `SELECT * FROM staff_table WHERE staff_id = ?`;
-        const [rows] = await dbconnect.query(query, [staff_id]);
-
+        // Remove array destructuring if using mysql
+        const rows = await dbconnect.query(`SELECT 
+    s.*,
+    c.cntry_name,
+    st.state_name,
+    d.district_name
+FROM staff_table s
+LEFT JOIN countries_tbl c ON s.staff_cntry = c.cntry_id
+LEFT JOIN states_tbl st ON s.staff_state = st.state_id
+LEFT JOIN districts_tbl d ON s.staff_district = d.district_id
+WHERE s.staff_id = ?
+`, [staff_id]);
         console.log("DB rows:", rows);
 
         if (!rows || rows.length === 0) {
