@@ -290,4 +290,108 @@ WHERE s.staff_id = ?
     }
 });
 
+
+// update staff details
+router.post(
+    "/updatestaffdetails",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const {
+                staff_id,
+                staff_name,
+                staff_spouse,
+                staff_father,
+                staff_code,
+                staff_dob,
+                staff_gender,
+                staff_mobile,
+                staff_phone,
+                staff_email,
+                staff_brief,
+
+                staff_street,
+                staff_place,
+                staff_cntry,
+                staff_state,
+                staff_district,
+                staff_pin,
+                staff_status,
+                // staff_image,
+                // staff_signature,
+                staff_updby,
+            } = req.body;
+
+            const query = `
+        UPDATE staff_table 
+        SET 
+          staff_name = ?,
+          staff_spouse = ?,
+          staff_father = ?,
+          staff_code = ?,
+          staff_dob = ?,
+          staff_gender = ?,
+          staff_mobile = ?,
+          staff_phone = ?,
+          staff_email = ?,
+          staff_brief = ?,
+        
+          staff_street = ?,
+          staff_place = ?,
+          staff_cntry = ?,
+          staff_state = ?,
+          staff_district = ?,
+          staff_pin = ?,
+          staff_status = ?,
+      
+         
+          staff_updby = ?
+        WHERE staff_id = ?
+      `;
+
+            const result = await dbconnect.query(query, [
+                staff_name,
+                staff_spouse,
+                staff_father,
+                staff_code,
+                staff_dob,
+                staff_gender,
+                staff_mobile,
+                staff_phone,
+                staff_email,
+                staff_brief,
+              
+                staff_street,
+                staff_place,
+                staff_cntry,
+                staff_state,
+                staff_district,
+                staff_pin,
+                staff_status,
+                
+                staff_updby,
+                staff_id,
+            ]);
+
+            if (!result || result.affectedRows === 0) {
+                return res.json({
+                    status: "Failed",
+                    message: "No record updated",
+                });
+            }
+
+            return res.json({
+                status: "updated",
+                message: "Successfully Updated",
+            });
+        } catch (err) {
+            console.error("Update staff error:", err);
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
+
 module.exports = router;

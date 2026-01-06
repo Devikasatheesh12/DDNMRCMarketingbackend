@@ -69,7 +69,7 @@ router.post("/adddoctor", verifytoken.verifyToken, async (req, res) => {
 
   const query = `
     INSERT INTO doctors_table
-      (doctor_name, doctor_qualification, doctor_mobile, doctor_email, doctor_gender, doctor_crtdby)
+      (doctor_name, doctor_qualification, doctor_mobile, doctor_email, doctor_gender, doctor_crtby)
     VALUES (?, ?, ?, ?, ?, ?)
   `;
 

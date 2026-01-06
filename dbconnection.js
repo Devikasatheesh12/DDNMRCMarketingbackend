@@ -1,9 +1,11 @@
 const mysql = require("mysql2/promise");
 
 const pool = mysql.createPool({
-  host: "127.0.0.1",
+  // host: "127.0.0.1",
+  host:"192.168.0.187",
+
   user: "root",
-  password: "password",
+  password: "",
   database: "ddcmarketing",
   waitForConnections: true,
   connectionLimit: 10,
