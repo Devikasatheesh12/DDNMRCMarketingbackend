@@ -19,6 +19,12 @@ router.get(
         doctor_mobile,
         doctor_email,
         doctor_gender,
+        doctor_address,
+        doctor_districtname,
+        doctor_statename,
+        doctor_countryname,
+        doctor_coordinates,
+        doctor_pin,
         doctor_status
       FROM doctors_table
       WHERE doctor_status = 1
@@ -57,6 +63,12 @@ router.post("/adddoctor", verifytoken.verifyToken, async (req, res) => {
     doctor_mobile,
     doctor_email,
     doctor_gender,
+    doctor_address,
+    doctor_districtname,
+    doctor_statename,
+    doctor_countryname,
+    doctor_coordinates,
+    doctor_pin,
     doctor_crtby
   } = req.body;
 
@@ -69,8 +81,8 @@ router.post("/adddoctor", verifytoken.verifyToken, async (req, res) => {
 
   const query = `
     INSERT INTO doctors_table
-      (doctor_name, doctor_qualification, doctor_mobile, doctor_email, doctor_gender, doctor_crtdby)
-    VALUES (?, ?, ?, ?, ?, ?)
+      (doctor_name, doctor_qualification, doctor_mobile, doctor_email, doctor_gender, doctor_address, doctor_districtname, doctor_statename, doctor_countryname, doctor_coordinates, doctor_pin, doctor_crtdby)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   try {
@@ -80,6 +92,12 @@ router.post("/adddoctor", verifytoken.verifyToken, async (req, res) => {
       doctor_mobile,
       doctor_email,
       doctor_gender,
+      doctor_address,
+      doctor_districtname,
+      doctor_statename,
+      doctor_countryname,
+      doctor_coordinates,
+      doctor_pin,
       doctor_crtby,
     ]);
 
@@ -104,6 +122,12 @@ router.get("/editdoctor/:doctor_id", verifytoken.verifyToken, async (req, res) =
       doctor_mobile,
       doctor_email,
       doctor_gender,
+      doctor_address,
+      doctor_districtname,
+      doctor_statename,
+      doctor_countryname,
+      doctor_coordinates,
+      doctor_pin,
       doctor_status
     FROM doctors_table
     WHERE doctor_id = ?
@@ -134,6 +158,12 @@ router.post("/updatedoctor", verifytoken.verifyToken, async (req, res) => {
     doctor_mobile,
     doctor_email,
     doctor_gender,
+    doctor_address,
+    doctor_districtname,
+    doctor_statename,
+    doctor_countryname,
+    doctor_coordinates,
+    doctor_pin,
     doctor_status,
     doctor_updby,
     doctor_id,
@@ -148,7 +178,7 @@ router.post("/updatedoctor", verifytoken.verifyToken, async (req, res) => {
 
   const query = `
     UPDATE doctors_table
-    SET doctor_name = ?, doctor_qualification = ?, doctor_mobile = ?, doctor_email = ?, doctor_gender = ?, doctor_status = ?, doctor_updby = ?
+    SET doctor_name = ?, doctor_qualification = ?, doctor_mobile = ?, doctor_email = ?, doctor_gender = ?, doctor_address = ?, doctor_districtname = ?, doctor_statename = ?, doctor_countryname = ?, doctor_coordinates = ?, doctor_pin = ?, doctor_status = ?, doctor_updby = ?
     WHERE doctor_id = ?
   `;
 
@@ -159,6 +189,12 @@ router.post("/updatedoctor", verifytoken.verifyToken, async (req, res) => {
       doctor_mobile,
       doctor_email,
       doctor_gender,
+      doctor_address,
+      doctor_districtname,
+      doctor_statename,
+      doctor_countryname,
+      doctor_coordinates,
+      doctor_pin,
       doctor_status,
       doctor_updby,
       doctor_id,
