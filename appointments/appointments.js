@@ -253,7 +253,7 @@ router.get(
                 });
             }
 
-            // ✅ Map database columns to what frontend expects
+           
             const query = `
                 SELECT 
                     appoint_id,
