@@ -10,7 +10,7 @@ router.post("/addappointment", verifytoken.verifyToken, async (req, res) => {
         staff_name,
         client_type,
         client_id,
-        client_name,              // ✅ ADD
+        client_name,             
         appointment_date,
         time_from,
         time_to,
@@ -24,7 +24,7 @@ router.post("/addappointment", verifytoken.verifyToken, async (req, res) => {
         !staff_name ||
         client_type === undefined ||
         !client_id ||
-        !client_name ||           // ✅ VALIDATE
+        !client_name ||           
         !appointment_date ||
         !time_from ||
         !time_to ||
@@ -45,7 +45,7 @@ router.post("/addappointment", verifytoken.verifyToken, async (req, res) => {
             appoint_staffname,
             appoint_clienttype,
             appoint_clientautoid,
-            appoint_clientname,         -- ✅ ADD COLUMN
+            appoint_clientname,       
             appoint_appointmentdate,
             appoint_timefrom,
             appoint_timeto,
@@ -62,7 +62,7 @@ router.post("/addappointment", verifytoken.verifyToken, async (req, res) => {
             staff_name,
             client_type,
             client_id,
-            client_name,             // ✅ INSERT VALUE
+            client_name,            
             appointment_date,
             time_from,
             time_to,
@@ -113,5 +113,186 @@ router.get(
     }
 );
 
+// delete appointment
+router.post(
+    "/deleteappointment/:appointment_id",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const { appointment_id } = req.params;
+
+            if (!appointment_id) {
+                return res.status(400).json({
+                    status: "Failed",
+                    message: "Appointment ID is required",
+                });
+            }
+
+            const query =
+                "DELETE FROM appointments_tbl WHERE appoint_id = ?";
+
+            const result = await dbconnect.query(query, [appointment_id]);
+
+            if (result.affectedRows === 0) {
+                return res.json({
+                    status: "Not Found",
+                    message: "Appointment not found",
+                });
+            }
+
+            return res.json({
+                status: "success",
+                message: "Appointment deleted successfully",
+            });
+        } catch (error) {
+            console.error("Delete appointment error:", error);
+            return res.status(500).json({
+                status: "Database Error",
+                error: error.message,
+            });
+        }
+    }
+);
+
+
+// Add this to your appointments.js backend file
+
+router.post(
+    "/updateappointment",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const {
+                appoint_id,
+                staff_id,
+                staff_name,
+                client_type,
+                client_id,
+                client_name,
+                appointment_date,
+                time_from,
+                time_to,
+                assigned_userid,
+                assigned_staffname,
+                updated_by
+            } = req.body;
+
+            if (!appoint_id) {
+                return res.status(400).json({
+                    status: "Failed",
+                    message: "Appointment ID is required",
+                });
+            }
+
+            const query = `
+                UPDATE appointments_tbl 
+                SET 
+                    appoint_userid = ?,
+                    appoint_staffname = ?,
+                    appoint_clienttype = ?,
+                    appoint_clientautoid = ?,
+                    appoint_clientname = ?,
+                    appoint_appointmentdate = ?,
+                    appoint_timefrom = ?,
+                    appoint_timeto = ?,
+                    appoint_assigneduserid = ?,
+                    appoint_assignedstaffname = ?,
+                    appoint_updby = ?
+                WHERE appoint_id = ?
+            `;
+
+            const result = await dbconnect.query(query, [
+                staff_id,
+                staff_name,
+                client_type,
+                client_id,
+                client_name,
+                appointment_date,
+                time_from,
+                time_to,
+                assigned_userid,
+                assigned_staffname,
+                updated_by,
+                appoint_id
+            ]);
+
+            if (!result || result.affectedRows === 0) {
+                return res.json({
+                    status: "Failed",
+                    message: "No record updated",
+                });
+            }
+
+            return res.json({
+                status: "updated",
+                message: "Appointment updated successfully",
+            });
+
+        } catch (err) {
+            console.error("Update appointment error:", err);
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            }); 
+        }
+    }
+);  
+
+// GET single appointment details
+router.get(
+    "/editappointment/:appoint_id",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const { appoint_id } = req.params;
+
+            if (!appoint_id) {
+                return res.status(400).json({
+                    status: "Failed",
+                    message: "Appointment ID is required",
+                });
+            }
+
+            // ✅ Map database columns to what frontend expects
+            const query = `
+                SELECT 
+                    appoint_id,
+                    appoint_userid AS staff_id,
+                    appoint_staffname AS staff_name,
+                    appoint_clienttype AS client_type,
+                    appoint_clientautoid AS client_id,
+                    appoint_clientname AS client_name,
+                    appoint_appointmentdate AS appointment_date,
+                    appoint_timefrom AS time_from,
+                    appoint_timeto AS time_to,
+                    appoint_assigneduserid AS assigned_userid,
+                    appoint_assignedstaffname AS assigned_staffname
+                FROM appointments_tbl 
+                WHERE appoint_id = ?
+            `;
+
+            const result = await dbconnect.query(query, [appoint_id]);
+
+            if (!result || result.length === 0) {
+                return res.status(404).json({
+                    status: "Failed",
+                    message: "Appointment not found",
+                    response: []
+                });
+            }
+
+            return res.json({
+                status: "success",
+                response: result,
+            });
+        } catch (err) {
+            console.error("Fetch appointment error:", err);
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
 
 module.exports = router;
