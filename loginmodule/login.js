@@ -110,7 +110,7 @@ router.post("/login", async (req, res) => {
 
     // Build JWT payload
     const payload = {
-      user_id: result[0].user_id,
+      id: result[0].user_id,
       user_name: result[0].user_name,
       role: result[0].user_role,
     };

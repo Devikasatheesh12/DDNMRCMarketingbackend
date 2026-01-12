@@ -17,7 +17,9 @@ const pool = mysql.createPool({
  */
 async function query(sql, params = []) {
   try {
-    const [rows] = await pool.execute(sql, params);
+    // Use pool.query (non-prepared) for statements that need value expansion
+    // such as multi-row bulk inserts with `VALUES ?`.
+    const [rows] = await pool.query(sql, params);
     return rows;
   } catch (err) {
     console.error("DB Query Error:", err.message);
