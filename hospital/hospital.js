@@ -184,5 +184,138 @@ router.post("/addhospital", verifytoken.verifyToken, async (req, res) => {
     }
 });
 
+router.get(
+    "/edithospital/:hosp_id",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const { hosp_id } = req.params;
+
+            if (!hosp_id) {
+                return res.status(400).json({
+                    status: "Failed",
+                    message: "Hospital ID is required",
+                });
+            }
+
+            const query = `
+                SELECT 
+                    hosp_id,
+                    hosp_name,
+                    hosp_code,
+                    hosp_contact,
+                    hosp_country,
+                    hosp_state,
+                    hosp_district,
+                    hosp_address,
+                    hosp_pin,
+                    hosp_email,
+                    hosp_website,
+                    hosp_coord
+                FROM hospital_tbl
+                WHERE hosp_id = ?
+            `;
+
+            const result = await dbconnect.query(query, [hosp_id]);
+
+            if (!result || result.length === 0) {
+                return res.status(404).json({
+                    status: "Failed",
+                    message: "Hospital not found",
+                    hospital: []
+                });
+            }
+
+            return res.json({
+                status: "Success",
+                hospital: result[0], // send single object
+            });
+        } catch (err) {
+            console.error("Fetch hospital error:", err);
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
+
+router.post(
+    "/updatehospital",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const {
+                hosp_id,
+                hosp_name,
+                hosp_code,
+                hosp_contact,
+                hosp_country,
+                hosp_state,
+                hosp_district,
+                hosp_address,
+                hosp_pin,
+                hosp_email,
+                hosp_website,
+                hosp_coord,
+                hosp_updby,
+            } = req.body;
+
+            const query = `
+                UPDATE hospital_tbl
+                SET
+                    hosp_name = ?,
+                    hosp_code = ?,
+                    hosp_contact = ?,
+                    hosp_country = ?,
+                    hosp_state = ?,
+                    hosp_district = ?,
+                    hosp_address = ?,
+                    hosp_pin = ?,
+                    hosp_email = ?,
+                    hosp_website = ?,
+                    hosp_coord = ?,
+                    hosp_updby = ?
+                WHERE hosp_id = ?
+            `;
+
+            const result = await dbconnect.query(query, [
+                hosp_name,
+                hosp_code,
+                hosp_contact,
+                hosp_country,
+                hosp_state,
+                hosp_district,
+                hosp_address,
+                hosp_pin,
+                hosp_email,
+                hosp_website,
+                hosp_coord,
+                hosp_updby,
+                hosp_id,
+            ]);
+
+            if (!result || result.affectedRows === 0) {
+                return res.json({
+                    status: "Failed",
+                    message: "No record updated",
+                });
+            }
+
+            return res.json({
+                status: "updated",
+                message: "Hospital updated successfully",
+            });
+        } catch (err) {
+            console.error("Update hospital error:", err);
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
+
+
 
 module.exports = router;
