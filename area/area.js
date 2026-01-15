@@ -9,23 +9,24 @@ router.post(
     verifytoken.verifyToken,
     async (req, res) => {
         try {
-            const { area_name, polygon } = req.body;
+            const { area_name, polygon, userid } = req.body;
 
-            if (!area_name || !polygon || polygon.length === 0) {
+            if (!area_name || !polygon || polygon.length === 0 || !userid) {
                 return res.json({
                     status: "Failed",
-                    message: "Area name and polygon are required",
+                    message: "Area name, polygon, and user id are required",
                 });
             }
 
             const query = `
-                INSERT INTO area_tbl (area_name, area_polygon)
-                VALUES (?, ?)
+                INSERT INTO area_tbl (area_name, area_polygon, area_crtdby)
+                VALUES (?, ?, ?)
             `;
 
             const result = await dbconnect.query(query, [
                 area_name,
                 JSON.stringify(polygon),
+                userid,
             ]);
 
             return res.json({
@@ -41,5 +42,6 @@ router.post(
         }
     }
 );
+
 
 module.exports = router;

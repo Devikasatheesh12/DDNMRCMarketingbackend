@@ -45,66 +45,97 @@ router.get("/findallstaff", verifytoken.verifyToken, async (req, res) => {
 
 
 router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
-    const query = `
-    INSERT INTO staff_table (
-      staff_name,
-      staff_spouse,
-      staff_father,
-      staff_code,
-      staff_street,
-      staff_dob,
-      staff_gender,
-      staff_place,
-      staff_district,
-      staff_state,
-      staff_cntry,
-      staff_pin,
-      staff_email,
-      staff_brief,
-      staff_mobile,
-      staff_phone,
-      staff_crtby
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-  `;
+    const {
+        staff_name,
+        staff_spouse,
+        staff_father,
+        staff_code,
+        staff_street,
+        staff_dob,
+        staff_gender,
+        staff_place,
+        staff_district,
+        staff_state,
+        staff_cntry,
+        staff_pin,
+        staff_email,
+        staff_brief,
+        staff_mobile,
+        staff_phone,
+        staff_area,  // This will be a comma-separated string or null
+        userid
+    } = req.body;
 
-    const values = [
-        req.body.staff_name,
-        req.body.staff_spouse,
-        req.body.staff_father,
-        req.body.staff_code,
-        req.body.staff_street,
-        req.body.staff_dob,
-        req.body.staff_gender,
-        req.body.staff_place,
-        req.body.staff_district,
-        req.body.staff_state,
-        req.body.staff_cntry,
-        req.body.staff_pin,
-        req.body.staff_email,
-        req.body.staff_brief,
-        req.body.staff_mobile,
-        req.body.staff_phone,
-        req.body.userid,
-    ];
+    // Validate required fields
+    if (
+        !staff_name ||
+        !staff_code ||
+        !staff_dob ||
+        !staff_mobile ||
+        !staff_email ||
+        !userid
+    ) {
+        return res.status(400).json({
+            status: "fail",
+            message: "Missing required fields",
+        });
+    }
+
+    const query = `
+        INSERT INTO staff_table
+        (
+            staff_name,
+            staff_spouse,
+            staff_father,
+            staff_code,
+            staff_street,
+            staff_dob,
+            staff_gender,
+            staff_place,
+            staff_district,
+            staff_state,
+            staff_cntry,
+            staff_pin,
+            staff_email,
+            staff_brief,
+            staff_mobile,
+            staff_phone,
+            staff_area,
+            staff_crtby
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
 
     try {
-        const result = await dbconnect.query(query, values);
-
-        if (!result || result.affectedRows === 0) {
-            return res.json({
-                status: "Failed",
-                message: "Staff not added",
-            });
-        }
+        await dbconnect.query(query, [
+            staff_name,
+            staff_spouse,
+            staff_father,
+            staff_code,
+            staff_street,
+            staff_dob,
+            staff_gender,
+            staff_place,
+            staff_district,
+            staff_state,
+            staff_cntry,
+            staff_pin,
+            staff_email,
+            staff_brief,
+            staff_mobile,
+            staff_phone,
+            staff_area,  // Store as comma-separated string
+            userid
+        ]);
 
         return res.json({
             status: "Success",
-            message: "Staff added successfully",
-            staff_id: result.insertId,
+            message: "Staff added successfully"
         });
     } catch (err) {
+        console.error("Add staff error:", err);
         return res.status(500).json({
-            status: "Database Error",
+            status: "fail",
             error: err.message,
         });
     }
@@ -220,10 +251,7 @@ router.post(
 
             const query = "DELETE FROM staff_table WHERE staff_id = ?";
 
-            const result = await dbconnect.query(query, [staff_id]); // <-- fix here
-
-            // If using mysql2/promise and execute, you can destructure like this:
-            // const [result] = await dbconnect.execute(query, [staff_id]);
+            const result = await dbconnect.query(query, [staff_id]);
 
             if (result.affectedRows === 0) {
                 return res.json({
@@ -248,25 +276,25 @@ router.post(
 );
 
 
-
 //editstaff
 router.get("/editstaff/:staff_id", verifytoken.verifyToken, async (req, res) => {
     try {
         const { staff_id } = req.params;
         console.log("Requested staff_id:", staff_id);
 
-        // Remove array destructuring if using mysql
-        const rows = await dbconnect.query(`SELECT 
-    s.*,
-    c.cntry_name,
-    st.state_name,
-    d.district_name
-FROM staff_table s
-LEFT JOIN countries_tbl c ON s.staff_cntry = c.cntry_id
-LEFT JOIN states_tbl st ON s.staff_state = st.state_id
-LEFT JOIN districts_tbl d ON s.staff_district = d.district_id
-WHERE s.staff_id = ?
-`, [staff_id]);
+        const rows = await dbconnect.query(`
+            SELECT 
+                s.*,
+                c.cntry_name,
+                st.state_name,
+                d.district_name
+            FROM staff_table s
+            LEFT JOIN countries_tbl c ON s.staff_cntry = c.cntry_id
+            LEFT JOIN states_tbl st ON s.staff_state = st.state_id
+            LEFT JOIN districts_tbl d ON s.staff_district = d.district_id
+            WHERE s.staff_id = ?
+        `, [staff_id]);
+        
         console.log("DB rows:", rows);
 
         if (!rows || rows.length === 0) {
@@ -291,7 +319,7 @@ WHERE s.staff_id = ?
 });
 
 
-// update staff details
+// Update staff details (now includes staff_area)
 router.post(
     "/updatestaffdetails",
     verifytoken.verifyToken,
@@ -309,7 +337,6 @@ router.post(
                 staff_phone,
                 staff_email,
                 staff_brief,
-
                 staff_street,
                 staff_place,
                 staff_cntry,
@@ -317,37 +344,34 @@ router.post(
                 staff_district,
                 staff_pin,
                 staff_status,
-                // staff_image,
-                // staff_signature,
+                staff_area,  // Added staff_area
                 staff_updby,
             } = req.body;
 
             const query = `
-        UPDATE staff_table 
-        SET 
-          staff_name = ?,
-          staff_spouse = ?,
-          staff_father = ?,
-          staff_code = ?,
-          staff_dob = ?,
-          staff_gender = ?,
-          staff_mobile = ?,
-          staff_phone = ?,
-          staff_email = ?,
-          staff_brief = ?,
-        
-          staff_street = ?,
-          staff_place = ?,
-          staff_cntry = ?,
-          staff_state = ?,
-          staff_district = ?,
-          staff_pin = ?,
-          staff_status = ?,
-      
-         
-          staff_updby = ?
-        WHERE staff_id = ?
-      `;
+                UPDATE staff_table 
+                SET 
+                    staff_name = ?,
+                    staff_spouse = ?,
+                    staff_father = ?,
+                    staff_code = ?,
+                    staff_dob = ?,
+                    staff_gender = ?,
+                    staff_mobile = ?,
+                    staff_phone = ?,
+                    staff_email = ?,
+                    staff_brief = ?,
+                    staff_street = ?,
+                    staff_place = ?,
+                    staff_cntry = ?,
+                    staff_state = ?,
+                    staff_district = ?,
+                    staff_pin = ?,
+                    staff_status = ?,
+                    staff_area = ?,
+                    staff_updby = ?
+                WHERE staff_id = ?
+            `;
 
             const result = await dbconnect.query(query, [
                 staff_name,
@@ -360,7 +384,6 @@ router.post(
                 staff_phone,
                 staff_email,
                 staff_brief,
-              
                 staff_street,
                 staff_place,
                 staff_cntry,
@@ -368,7 +391,7 @@ router.post(
                 staff_district,
                 staff_pin,
                 staff_status,
-                
+                staff_area,  // Include staff_area in update
                 staff_updby,
                 staff_id,
             ]);
@@ -393,5 +416,65 @@ router.post(
         }
     }
 );
+
+// Get all areas for dropdown
+router.get("/getallareas", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const query = `
+            SELECT area_id, area_name 
+            FROM area_tbl 
+            ORDER BY area_name
+        `;
+
+        const areas = await dbconnect.query(query);
+
+        return res.json({
+            status: "Success",
+            areas: areas || [],
+        });
+    } catch (err) {
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
+
+
+router.post("/updatestaffareas", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const { staff_id, area_ids } = req.body;
+
+        if (!staff_id) {
+            return res.status(400).json({
+                status: "Failed",
+                message: "Staff ID is required",
+            });
+        }
+
+     
+        const areaString = area_ids && area_ids.length > 0
+            ? area_ids.join(',')
+            : null;
+
+        const query = `
+            UPDATE staff_table 
+            SET staff_area = ? 
+            WHERE staff_id = ?
+        `;
+
+        await dbconnect.query(query, [areaString, staff_id]);
+
+        return res.json({
+            status: "Success",
+            message: "Areas updated successfully",
+        });
+    } catch (err) {
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
 
 module.exports = router;
