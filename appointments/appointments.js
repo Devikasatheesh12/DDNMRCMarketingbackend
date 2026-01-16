@@ -81,145 +81,6 @@ router.post("/addappointment", verifytoken.verifyToken, async (req, res) => {
 });
 
 
-
-
-router.get(
-    "/getdoctorsbystaff/:staff_id",
-    verifytoken.verifyToken,
-    async (req, res) => {
-        try {
-            const { staff_id } = req.params;
-
-            if (!staff_id) {
-                return res.status(400).json({
-                    status: "Failed",
-                    message: "Staff ID is required",
-                });
-            }
-
-            
-            const staffQuery = `
-                SELECT staff_area 
-                FROM staff_table 
-                WHERE staff_id = ?
-            `;
-
-            const staffResult = await dbconnect.query(staffQuery, [staff_id]);
-
-            if (!staffResult || staffResult.length === 0 || !staffResult[0].staff_area) {
-                return res.json({
-                    status: "Success",
-                    doctors: [],
-                });
-            }
-
-            const staffAreas = staffResult[0].staff_area;
-
-            // Convert comma-separated areas to array and create placeholders
-            const areaIds = staffAreas.split(',').map(id => id.trim()).filter(id => id);
-
-            if (areaIds.length === 0) {
-                return res.json({
-                    status: "Success",
-                    doctors: [],
-                });
-            }
-
-            const placeholders = areaIds.map(() => '?').join(',');
-
-            // Get doctors whose area is in the staff's assigned areas
-            const doctorQuery = `
-                SELECT doctor_id, doctor_name 
-                FROM doctors_table
-                WHERE doctor_area IN (${placeholders})
-                ORDER BY doctor_name
-            `;
-
-            const doctors = await dbconnect.query(doctorQuery, areaIds);
-
-            return res.json({
-                status: "Success",
-                doctors: doctors || [],
-            });
-        } catch (err) {
-            console.error("Fetch doctors by staff error:", err);
-            return res.status(500).json({
-                status: "Database Error",
-                error: err.message,
-            });
-        }
-    }
-);
-
-
-router.get(
-    "/gethospitalsbystaff/:staff_id",
-    verifytoken.verifyToken,
-    async (req, res) => {
-        try {
-            const { staff_id } = req.params;
-
-            if (!staff_id) {
-                return res.status(400).json({
-                    status: "Failed",
-                    message: "Staff ID is required",
-                });
-            }
-
-           
-            const staffQuery = `
-                SELECT staff_area 
-                FROM staff_table 
-                WHERE staff_id = ?
-            `;
-
-            const staffResult = await dbconnect.query(staffQuery, [staff_id]);
-
-            if (!staffResult || staffResult.length === 0 || !staffResult[0].staff_area) {
-                return res.json({
-                    status: "Success",
-                    hospitals: [],
-                });
-            }
-
-            const staffAreas = staffResult[0].staff_area;
-
-            
-            const areaIds = staffAreas.split(',').map(id => id.trim()).filter(id => id);
-
-            if (areaIds.length === 0) {
-                return res.json({
-                    status: "Success",
-                    hospitals: [],
-                });
-            }
-
-            const placeholders = areaIds.map(() => '?').join(',');
-
-            
-            const hospitalQuery = `
-                SELECT hosp_id, hosp_name 
-                FROM hospital_tbl 
-                WHERE hosp_area IN (${placeholders})
-                ORDER BY hosp_name
-            `;
-
-            const hospitals = await dbconnect.query(hospitalQuery, areaIds);
-
-            return res.json({
-                status: "Success",
-                hospitals: hospitals || [],
-            });
-        } catch (err) {
-            console.error("Fetch hospitals by staff error:", err);
-            return res.status(500).json({
-                status: "Database Error",
-                error: err.message,
-            });
-        }
-    }
-);
-
 router.get(
     "/getallappointments",
     verifytoken.verifyToken,
@@ -433,5 +294,44 @@ router.get(
         }
     }
 );
+router.get(
+    "/bystaff/:staff_id",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        const { staff_id } = req.params;
+
+        console.log("➡️ /bystaff API HIT");
+        console.log("📌 staff_id from params:", staff_id);
+
+        try {
+            const query = `
+        SELECT doctor_id, doctor_name
+        FROM doctors_table
+        WHERE doctor_servedby = ?
+      `;
+
+            console.log("🧾 SQL Query:", query);
+            console.log("🧾 SQL Params:", [staff_id]);
+
+            const result = await dbconnect.query(query, [staff_id]);
+
+            console.log("✅ DB Result:", result);
+            console.log("📊 Result length:", result?.length);
+
+            return res.json({
+                status: "Success",
+                doctors: result || [],
+            });
+        } catch (err) {
+            console.error("❌ Database Error:", err);
+
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
+
 
 module.exports = router;
