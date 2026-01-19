@@ -32,7 +32,10 @@ router.get(
   dist.district_name AS doctor_districtname,
 
   d.doctor_pin,
-  d.doctor_coordinates
+  d.doctor_coordinates,
+  
+  d.doctor_servedby,
+  st.staff_name
 
 FROM doctors_table d
 LEFT JOIN countries_tbl c
@@ -41,6 +44,8 @@ LEFT JOIN states_tbl s
   ON d.doctor_state = s.state_id
 LEFT JOIN districts_tbl dist
   ON d.doctor_district = dist.district_id
+LEFT JOIN staff_table st
+  ON d.doctor_servedby = st.staff_id
 
 WHERE d.doctor_status = 1;
 
@@ -86,8 +91,10 @@ router.post("/adddoctor", verifytoken.verifyToken, async (req, res) => {
     doctor_districtname,  // district_id
     doctor_pin,
     doctor_coordinates,
+    doctor_servedby,      // staff_id
+    doctor_introby,       // user_id who introduced
     doctor_status,
-    doctor_crtby
+    doctor_crtby          // only for adding
   } = req.body;
 
   if (!doctor_name || !doctor_mobile || !doctor_countryname || !doctor_statename || !doctor_districtname) {
@@ -110,10 +117,12 @@ router.post("/adddoctor", verifytoken.verifyToken, async (req, res) => {
       doctor_district,
       doctor_pin,
       doctor_coordinates,
+      doctor_servedby,
+      doctor_introby,
       doctor_status,
       doctor_crtby
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   try {
@@ -129,6 +138,8 @@ router.post("/adddoctor", verifytoken.verifyToken, async (req, res) => {
       doctor_districtname,
       doctor_pin,
       doctor_coordinates,
+      doctor_servedby || null,
+      doctor_introby || null,
       doctor_status ?? 1,
       doctor_crtby,
     ]);
@@ -166,6 +177,7 @@ router.get(
   doctor_country AS doctor_country_id,
   doctor_pin,
   doctor_coordinates,
+  doctor_servedby,
   doctor_status
 FROM doctors_table
 WHERE doctor_id = ?
@@ -199,7 +211,7 @@ router.post("/updatedoctor", verifytoken.verifyToken, async (req, res) => {
     doctor_email,
     doctor_gender,
     doctor_status,
-    doctor_updby,
+    doctor_updby,         // only for updating
     doctor_id,
     doctor_address,
     doctor_districtname,
@@ -207,6 +219,7 @@ router.post("/updatedoctor", verifytoken.verifyToken, async (req, res) => {
     doctor_countryname,
     doctor_pin,
     doctor_coordinates,
+    doctor_servedby,      // staff_id
   } = req.body;
 
   // Validate required fields
@@ -232,7 +245,8 @@ router.post("/updatedoctor", verifytoken.verifyToken, async (req, res) => {
       doctor_state = ?,
       doctor_country = ?,
       doctor_pin = ?,
-      doctor_coordinates = ?
+      doctor_coordinates = ?,
+      doctor_servedby = ?
     WHERE doctor_id = ?
   `;
 
@@ -251,6 +265,7 @@ router.post("/updatedoctor", verifytoken.verifyToken, async (req, res) => {
       doctor_countryname,
       doctor_pin,
       doctor_coordinates,
+      doctor_servedby || null,
       doctor_id,
     ]);
 

@@ -333,5 +333,72 @@ router.get(
     }
 );
 
+// Add this route after the /bystaff/:staff_id route
+router.get(
+    "/hospitalbystaff/:staff_id",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        const { staff_id } = req.params;
+
+        console.log("➡️ /hospitalbystaff API HIT");
+        console.log("📌 staff_id from params:", staff_id);
+
+        try {
+            const query = `
+                SELECT hosp_id, hosp_name
+                FROM hospital_tbl
+                WHERE hosp_servedby = ?
+            `;
+
+            console.log("🧾 SQL Query:", query);
+            console.log("🧾 SQL Params:", [staff_id]);
+
+            const result = await dbconnect.query(query, [staff_id]);
+
+            console.log("✅ DB Result:", result);
+            console.log("📊 Result length:", result?.length);
+
+            return res.json({
+                status: "Success",
+                hospitals: result || [],
+            });
+        } catch (err) {
+            console.error("❌ Database Error:", err);
+
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
+
+router.get(
+    "/clinicbystaff/:staff_id",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        const { staff_id } = req.params;
+
+        try {
+            const query = `
+                SELECT clinic_id, clinic_name
+                FROM clinics_tbl
+                WHERE clionic_servdby = ?
+            `;
+
+            const result = await dbconnect.query(query, [staff_id]);
+
+            return res.json({
+                status: "Success",
+                clinics: result || [],
+            });
+        } catch (err) {
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
 
 module.exports = router;

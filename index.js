@@ -23,7 +23,7 @@ const hospitalpage = require("./hospital/hospital.js");
 const livetrackpage = require("./livetrack/livetrack.js");
 const sessionspage = require("./sessionsmodule/sessions.js")
 const areapage = require("./area/area.js")
-
+const clinicpage = require("./clinics/clinics.js")
 // Mount with prefixes (IMPORTANT)
 app.use("/auth", basepage);
 app.use("/users", userpage);
@@ -36,4 +36,5 @@ app.use("/hospital", hospitalpage);
 app.use("/livetrack", livetrackpage);
 app.use("/sessions", sessionspage);
 app.use("/area", areapage);
+app.use("/clinic",clinicpage);
 app.listen(7500, () => console.log("Server started on port 7500"));
