@@ -37,10 +37,13 @@ router.get("/findallactivehospitals", verifytoken.verifyToken, async (req, res) 
             h.hosp_address,
             h.hosp_pin,
             h.hosp_coord,
-
+            h.hosp_email,
+            h.hosp_website,
             c.cntry_name,
             s.state_name,
-            d.district_name
+            d.district_name,
+            st.staff_name,
+            st.staff_code
         FROM hospital_tbl h
         LEFT JOIN countries_tbl c 
             ON h.hosp_country = c.cntry_id
@@ -48,6 +51,8 @@ router.get("/findallactivehospitals", verifytoken.verifyToken, async (req, res) 
             ON h.hosp_state = s.state_id
         LEFT JOIN districts_tbl d 
             ON h.hosp_district = d.district_id
+        LEFT JOIN staff_table st
+            ON h.hosp_servedby = st.staff_id
         WHERE h.hosp_status = 1
         ORDER BY h.hosp_name ASC
     `;
@@ -66,8 +71,6 @@ router.get("/findallactivehospitals", verifytoken.verifyToken, async (req, res) 
     }
 });
 
-
-// BACKEND
 router.post(
     "/deletehospital/:hosp_id",
     verifytoken.verifyToken,
@@ -118,10 +121,13 @@ router.post("/addhospital", verifytoken.verifyToken, async (req, res) => {
         address,
         pincode,
         coordinates,
-        email,       // <-- new
-        website,     // <-- new
-        userid
+        email,
+        website,
+        userid,
+        introby,  // Added introby
+        hospital_servedby  // Added staff assignment
     } = req.body;
+    
     if (
         !hospital_name ||
         !hospital_code ||
@@ -153,10 +159,12 @@ router.post("/addhospital", verifytoken.verifyToken, async (req, res) => {
             hosp_pin,
             hosp_coord,
             hosp_email,      
-            hosp_website,    
+            hosp_website,
+            hosp_servedby,
+            hosp_introby,
             hosp_crtby
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     try {
@@ -172,6 +180,8 @@ router.post("/addhospital", verifytoken.verifyToken, async (req, res) => {
             coordinates,
             email,
             website,
+            hospital_servedby || null,  // Handle empty value as null
+            introby,  // Added introby
             userid
         ]);
 
@@ -211,7 +221,8 @@ router.get(
                     hosp_pin,
                     hosp_email,
                     hosp_website,
-                    hosp_coord
+                    hosp_coord,
+                    hosp_servedby
                 FROM hospital_tbl
                 WHERE hosp_id = ?
             `;
@@ -228,7 +239,7 @@ router.get(
 
             return res.json({
                 status: "Success",
-                hospital: result[0], // send single object
+                hospital: result[0],
             });
         } catch (err) {
             console.error("Fetch hospital error:", err);
@@ -258,6 +269,7 @@ router.post(
                 hosp_email,
                 hosp_website,
                 hosp_coord,
+                hosp_servedby,
                 hosp_updby,
             } = req.body;
 
@@ -275,6 +287,7 @@ router.post(
                     hosp_email = ?,
                     hosp_website = ?,
                     hosp_coord = ?,
+                    hosp_servedby = ?,
                     hosp_updby = ?
                 WHERE hosp_id = ?
             `;
@@ -291,6 +304,7 @@ router.post(
                 hosp_email,
                 hosp_website,
                 hosp_coord,
+                hosp_servedby || null,  // Handle empty value as null
                 hosp_updby,
                 hosp_id,
             ]);
@@ -315,7 +329,5 @@ router.post(
         }
     }
 );
-
-
 
 module.exports = router;

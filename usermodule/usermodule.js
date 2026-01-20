@@ -415,7 +415,7 @@ router.get(
     pgm_url, 
     pgm_status
   FROM programs_tbl
-  WHERE pgm_id IN (10,11,12,13,15,16,22);
+  WHERE pgm_id IN (10,11,12,13,15,16,22,23);
 `;
 
 
@@ -476,7 +476,7 @@ SELECT
   pgm_parent,
   pgm_url
 FROM programs_tbl
-WHERE pgm_id IN (10,11,12,13,15,16,22)
+WHERE pgm_id IN (10,11,12,13,15,16,22,23)
   AND pgm_status = 1;
 
     `;
