@@ -105,6 +105,25 @@ router.post("/locations/bulk", verifytoken.verifyToken, async (req, res) => {
 
   const result = await dbconnect.query(sql, [values]);
 
+  // Get the last (latest) location point
+  const lastPoint = points[points.length - 1];
+
+  // Fetch user_id from the session and update staff_coord in staff table
+  const sessionData = await dbconnect.query(
+    "SELECT user_id FROM work_sessions WHERE id = ?",
+    [sessionId]
+  );
+
+  if (sessionData.length > 0) {
+    const staffUserId = sessionData[0].user_id;
+    const staffCoord = `${lastPoint.lat},${lastPoint.lng}`;
+
+    await dbconnect.query(
+      "UPDATE staff_table SET staff_coord = ? WHERE staff_userid = ?",
+      [staffCoord, staffUserId]
+    );
+  }
+
   res.json({
     received: points.length,
     inserted: result.affectedRows
