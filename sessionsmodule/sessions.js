@@ -25,6 +25,25 @@ router.post("/start", verifytoken.verifyToken, async (req, res) => {
   res.json({ sessionId: result.insertId });
 });
 
+router.get("/active", verifytoken.verifyToken, async (req, res) => {
+  const userId = req.user.id;
+
+  const rows = await dbconnect.query(
+    "SELECT id, start_time FROM work_sessions WHERE user_id = ? AND status = 'active'",
+    [userId]
+  );
+
+  if (rows.length === 0) {
+    return res.status(404).json({ message: "No active session" });
+  }
+
+  const session = rows[0];
+  res.json({
+    sessionId: session.id,
+    startedAt: session.start_time
+  });
+});
+
 router.post("/stop", verifytoken.verifyToken, async (req, res) => {
   const userId = req.user.id;
 
