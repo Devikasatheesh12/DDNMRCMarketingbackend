@@ -63,6 +63,7 @@ router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
         staff_mobile,
         staff_phone,
         staff_area,  // This will be a comma-separated string or null
+        staff_region,  // NEW: Region ID
         userid
     } = req.body;
 
@@ -101,9 +102,10 @@ router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
             staff_mobile,
             staff_phone,
             staff_area,
+            staff_region,
             staff_crtby
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     try {
@@ -125,6 +127,7 @@ router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
             staff_mobile,
             staff_phone,
             staff_area,  // Store as comma-separated string
+            staff_region,  // Store region ID
             userid
         ]);
 
@@ -294,7 +297,7 @@ router.get("/editstaff/:staff_id", verifytoken.verifyToken, async (req, res) => 
             LEFT JOIN districts_tbl d ON s.staff_district = d.district_id
             WHERE s.staff_id = ?
         `, [staff_id]);
-        
+
         console.log("DB rows:", rows);
 
         if (!rows || rows.length === 0) {
@@ -344,7 +347,8 @@ router.post(
                 staff_district,
                 staff_pin,
                 staff_status,
-                staff_area,  // Added staff_area
+                staff_area,  // Comma-separated area IDs
+                staff_region,  // Region ID
                 staff_updby,
             } = req.body;
 
@@ -369,6 +373,7 @@ router.post(
                     staff_pin = ?,
                     staff_status = ?,
                     staff_area = ?,
+                    staff_region = ?,
                     staff_updby = ?
                 WHERE staff_id = ?
             `;
@@ -392,6 +397,7 @@ router.post(
                 staff_pin,
                 staff_status,
                 staff_area,  // Include staff_area in update
+                staff_region,  // Include staff_region in update
                 staff_updby,
                 staff_id,
             ]);
@@ -452,7 +458,7 @@ router.post("/updatestaffareas", verifytoken.verifyToken, async (req, res) => {
             });
         }
 
-     
+
         const areaString = area_ids && area_ids.length > 0
             ? area_ids.join(',')
             : null;
@@ -477,4 +483,301 @@ router.post("/updatestaffareas", verifytoken.verifyToken, async (req, res) => {
     }
 });
 
+
+// Get all regions with their areas
+router.get("/getregionswithareas", verifytoken.verifyToken, async (req, res) => {
+    try {
+        // First, get all regions
+        const regionsQuery = `
+            SELECT region_id, region_name 
+            FROM region_tbl 
+            ORDER BY region_name
+        `;
+
+        const regions = await dbconnect.query(regionsQuery);
+
+        if (!regions || regions.length === 0) {
+            return res.json({
+                status: "Success",
+                regions: [],
+            });
+        }
+
+        // For each region, get its areas
+        const regionsWithAreas = await Promise.all(
+            regions.map(async (region) => {
+                const areasQuery = `
+                    SELECT area_id, area_name 
+                    FROM area_tbl 
+                    WHERE aregion_id = ? 
+                    ORDER BY area_name
+                `;
+
+                const areas = await dbconnect.query(areasQuery, [region.region_id]);
+
+                return {
+                    region_id: region.region_id,
+                    region_name: region.region_name,
+                    areas: areas || []
+                };
+            })
+        );
+
+        return res.json({
+            status: "Success",
+            regions: regionsWithAreas,
+        });
+    } catch (err) {
+        console.error("Get regions with areas error:", err);
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
+
+
+
+// Get regional manager for a specific region
+router.get("/getregionalmanager/:region_id", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const { region_id } = req.params;
+
+        const query = `
+            SELECT u.user_id, u.user_name
+            FROM region_tbl r
+            INNER JOIN user_table u ON r.region_manager = u.user_id
+            WHERE r.region_id = ? 
+            AND u.user_status = 1
+            LIMIT 1
+        `;
+
+        const result = await dbconnect.query(query, [region_id]);
+
+        if (!result || result.length === 0) {
+            return res.json({
+                status: "Not Found",
+                manager: null,
+            });
+        }
+
+        return res.json({
+            status: "Success",
+            manager: result[0],
+        });
+    } catch (err) {
+        console.error("Get regional manager error:", err);
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
+
+// Get area manager for a specific area
+router.get("/getareamanager/:area_id", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const { area_id } = req.params;
+
+        const query = `
+            SELECT u.user_id, u.user_name
+            FROM area_tbl a
+            INNER JOIN user_table u ON a.area_manager = u.user_id
+            WHERE a.area_id = ? 
+            AND u.user_status = 1
+            LIMIT 1
+        `;
+
+        const result = await dbconnect.query(query, [area_id]);
+
+        if (!result || result.length === 0) {
+            return res.json({
+                status: "Not Found",
+                manager: null,
+            });
+        }
+
+        return res.json({
+            status: "Success",
+            manager: result[0],
+        });
+    } catch (err) {
+        console.error("Get area manager error:", err);
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
+
+
+// Add these new routes to your existing staff.js file
+
+// Get Area Managers by Regional Manager ID
+router.get("/getareamanagersbyregionalmanager/:regional_manager_id", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const { regional_manager_id } = req.params;
+
+        const query = `
+            SELECT DISTINCT u.user_id, u.user_name
+            FROM user_table u
+            INNER JOIN roles_table r ON r.role_id = u.user_role
+            INNER JOIN area_tbl a ON a.area_manager = u.user_id
+            INNER JOIN region_tbl reg ON reg.region_id = a.aregion_id
+            WHERE reg.region_manager = ?
+            AND LOWER(r.role_name) = 'area manager'
+            AND u.user_status = 1
+            ORDER BY u.user_name
+        `;
+
+        const result = await dbconnect.query(query, [regional_manager_id]);
+
+        return res.json({
+            status: "Success",
+            managers: result || [],
+        });
+    } catch (err) {
+        console.error("Get area managers by regional manager error:", err);
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
+
+// Get Areas by Area Manager ID
+router.get("/getareasbyareamanager/:area_manager_id", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const { area_manager_id } = req.params;
+
+        const query = `
+            SELECT 
+                a.area_id,
+                a.area_name,
+                a.aregion_id,
+                r.region_name
+            FROM area_tbl a
+            LEFT JOIN region_tbl r ON r.region_id = a.aregion_id
+            WHERE a.area_manager = ?
+            ORDER BY a.area_name
+        `;
+
+        const result = await dbconnect.query(query, [area_manager_id]);
+
+        return res.json({
+            status: "Success",
+            areas: result || [],
+        });
+    } catch (err) {
+        console.error("Get areas by area manager error:", err);
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
+router.get("/getstaffs", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const query = `
+            SELECT 
+                staff_id,
+                staff_name,
+                staff_email,
+                staff_phone,
+                staff_region,
+                staff_area,
+                staff_status
+            FROM staff_table
+            WHERE staff_status = 1
+            ORDER BY staff_name ASC
+        `;
+
+        const staffs = await dbconnect.query(query);
+
+        return res.json({
+            status: "Success",
+            staffs: staffs,
+        });
+    } catch (err) {
+        console.error("Get staffs error:", err);
+        return res.status(500).json({
+            status: "Error",
+            message: "Database error",
+        });
+    }
+});
+
+/**
+ * GET /staff/getstaffsbyregion/:region_id
+ * Fetch all staff members assigned to a specific region
+ */
+router.get("/getstaffsbyregion/:region_id", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const { region_id } = req.params;
+
+        const query = `
+            SELECT 
+                s.staff_id,
+                s.staff_name,
+                s.staff_email,
+                s.staff_phone,
+                s.staff_region,
+                s.staff_area,
+                s.staff_status
+            FROM staff_table s
+            WHERE FIND_IN_SET(?, s.staff_region) > 0
+            ORDER BY s.staff_name ASC
+        `;
+
+        const staffs = await dbconnect.query(query, [region_id]);
+
+        return res.json({
+            status: "Success",
+            staffs: staffs,
+        });
+    } catch (err) {
+        console.error("Get staffs by region error:", err);
+        return res.status(500).json({
+            status: "Error",
+            message: "Database error",
+        });
+    }
+});
+
+/**
+ * GET /staff/getstaffsbyarea/:area_id
+ * Fetch all staff members assigned to a specific area
+ */
+router.get("/getstaffsbyarea/:area_id", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const { area_id } = req.params;
+
+        const query = `
+            SELECT 
+                s.staff_id,
+                s.staff_name,
+                s.staff_email,
+                s.staff_phone,
+                s.staff_region,
+                s.staff_area,
+                s.staff_status
+            FROM staff_table s
+            WHERE FIND_IN_SET(?, s.staff_area) > 0
+            ORDER BY s.staff_name ASC
+        `;
+
+        const staffs = await dbconnect.query(query, [area_id]);
+
+        return res.json({
+            status: "Success",
+            staffs: staffs,
+        });
+    } catch (err) {
+        console.error("Get staffs by area error:", err);
+        return res.status(500).json({
+            status: "Error",
+            message: "Database error",
+        });
+    }
+});
 module.exports = router;
