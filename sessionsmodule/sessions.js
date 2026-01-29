@@ -130,4 +130,26 @@ router.post("/locations/bulk", verifytoken.verifyToken, async (req, res) => {
   });
 });
 
+router.get("/getsessionlocations/:sessionId", verifytoken.verifyToken, async (req, res) => {
+  const { sessionId } = req.params;
+
+  // Fetch all location points for the session
+  const locationPoints = await dbconnect.query(
+    "SELECT lat, lng, device_timestamp FROM location_points WHERE session_id = ? ORDER BY device_timestamp ASC",
+    [sessionId]
+  );
+
+  // Transform the data to match the required format
+  const data = locationPoints.map(point => ({
+    latitude: point.lat,
+    longitude: point.lng,
+    timestamp: point.device_timestamp
+  }));
+
+  res.json({
+    status: "Success",
+    data: data
+  });
+});
+
 module.exports = router;
