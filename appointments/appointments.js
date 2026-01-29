@@ -113,6 +113,51 @@ router.get(
     }
 );
 
+/**
+ * GET /appointment/getallappointments/:appoint_userid
+ * Get all appointments for a specific user
+ */
+router.get(
+    "/getallappointments/:appoint_userid",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const { appoint_userid } = req.params;
+
+            const query = `
+                SELECT
+                    appoint_id,
+                    appoint_clientname,
+                    appoint_clientaddress,
+                    appoint_clienttype,
+                    appoint_appointmentdate,
+                    appoint_timefrom,
+                    appoint_timeto,
+                    appoint_assignedstaffname,
+                    appoint_status,
+                    appoint_latitude,
+                    appoint_longitude
+                FROM appointments_tbl
+                WHERE appoint_userid = ?
+                ORDER BY appoint_appointmentdate DESC
+            `;
+
+            const result = await dbconnect.query(query, [appoint_userid]);
+
+            return res.json({
+                status: "Success",
+                appointments: result || [],
+            });
+        } catch (err) {
+            console.error("Get appointments by user error:", err);
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
+
 // delete appointment
 router.post(
     "/deleteappointment/:appointment_id",
