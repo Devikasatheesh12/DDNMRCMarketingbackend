@@ -44,47 +44,109 @@ router.get("/findallstaff", verifytoken.verifyToken, async (req, res) => {
 });
 
 
+// router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
+//     const {
+//         staff_name,
+//         staff_spouse,
+//         staff_father,
+//         staff_code,
+//         staff_street,
+//         staff_dob,
+//         staff_gender,
+//         staff_place,
+//         staff_district,
+//         staff_state,
+//         staff_cntry,
+//         staff_pin,
+//         staff_email,
+//         staff_brief,
+//         staff_mobile,
+//         staff_phone,
+//         staff_area,  // This will be a comma-separated string or null
+//         staff_region,  // NEW: Region ID
+//         userid
+//     } = req.body;
+
+//     // Validate required fields
+//     if (
+//         !staff_name ||
+//         !staff_code ||
+//         !staff_dob ||
+//         !staff_mobile ||
+//         !staff_email ||
+//         !userid
+//     ) {
+//         return res.status(400).json({
+//             status: "fail",
+//             message: "Missing required fields",
+//         });
+//     }
+
+//     const query = `
+//         INSERT INTO staff_table
+//         (
+//             staff_name,
+//             staff_spouse,
+//             staff_father,
+//             staff_code,
+//             staff_street,
+//             staff_dob,
+//             staff_gender,
+//             staff_place,
+//             staff_district,
+//             staff_state,
+//             staff_cntry,
+//             staff_pin,
+//             staff_email,
+//             staff_brief,
+//             staff_mobile,
+//             staff_phone,
+//             staff_area,
+//             staff_region,
+//             staff_crtby
+//         )
+//         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+//     `;
+
+//     try {
+//         await dbconnect.query(query, [
+//             staff_name,
+//             staff_spouse,
+//             staff_father,
+//             staff_code,
+//             staff_street,
+//             staff_dob,
+//             staff_gender,
+//             staff_place,
+//             staff_district,
+//             staff_state,
+//             staff_cntry,
+//             staff_pin,
+//             staff_email,
+//             staff_brief,
+//             staff_mobile,
+//             staff_phone,
+//             staff_area,  // Store as comma-separated string
+//             staff_region,  // Store region ID
+//             userid
+//         ]);
+
+//         return res.json({
+//             status: "Success",
+//             message: "Staff added successfully"
+//         });
+//     } catch (err) {
+//         console.error("Add staff error:", err);
+//         return res.status(500).json({
+//             status: "fail",
+//             error: err.message,
+//         });
+//     }
+// });
+
 router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
-    const {
-        staff_name,
-        staff_spouse,
-        staff_father,
-        staff_code,
-        staff_street,
-        staff_dob,
-        staff_gender,
-        staff_place,
-        staff_district,
-        staff_state,
-        staff_cntry,
-        staff_pin,
-        staff_email,
-        staff_brief,
-        staff_mobile,
-        staff_phone,
-        staff_area,  // This will be a comma-separated string or null
-        staff_region,  // NEW: Region ID
-        userid
-    } = req.body;
-
-    // Validate required fields
-    if (
-        !staff_name ||
-        !staff_code ||
-        !staff_dob ||
-        !staff_mobile ||
-        !staff_email ||
-        !userid
-    ) {
-        return res.status(400).json({
-            status: "fail",
-            message: "Missing required fields",
-        });
-    }
-
-    const query = `
-        INSERT INTO staff_table
-        (
+    try {
+        const {
             staff_name,
             staff_spouse,
             staff_father,
@@ -103,46 +165,118 @@ router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
             staff_phone,
             staff_area,
             staff_region,
-            staff_crtby
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    try {
-        await dbconnect.query(query, [
-            staff_name,
-            staff_spouse,
-            staff_father,
-            staff_code,
-            staff_street,
-            staff_dob,
-            staff_gender,
-            staff_place,
-            staff_district,
-            staff_state,
-            staff_cntry,
-            staff_pin,
-            staff_email,
-            staff_brief,
-            staff_mobile,
-            staff_phone,
-            staff_area,  // Store as comma-separated string
-            staff_region,  // Store region ID
+            staff_pass,
             userid
-        ]);
+        } = req.body;
+
+
+        if (
+            !staff_name ||
+            !staff_code ||
+            !staff_dob ||
+            !staff_mobile ||
+            !staff_email ||
+            !staff_pass ||
+            !userid
+        ) {
+            return res.status(400).json({
+                status: "fail",
+                message: "Missing required fields",
+            });
+        }
+
+
+        const userResult = await dbconnect.query(
+            `
+            INSERT INTO user_table
+            (
+                user_name,
+                user_staffname,
+                user_pass,
+                user_role,
+                user_crtdby
+            )
+            VALUES (?, ?, ?, ?,?)
+            `,
+            [
+                staff_name,
+                staff_name,
+                staff_pass,
+                5,
+                userid
+            ]
+        );
+
+        const newUserId = userResult.insertId;
+
+        /* 🧑‍💼 Insert into staff_table */
+        await dbconnect.query(
+            `
+            INSERT INTO staff_table
+            (
+                staff_name,
+                staff_pass,
+                staff_spouse,
+                staff_father,
+                staff_code,
+                staff_street,
+                staff_dob,
+                staff_gender,
+                staff_place,
+                staff_district,
+                staff_state,
+                staff_cntry,
+                staff_pin,
+                staff_email,
+                staff_brief,
+                staff_mobile,
+                staff_phone,
+                staff_area,
+                staff_region,
+                staff_userid,
+                staff_crtby
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)
+            `,
+            [
+                staff_name,
+                staff_pass,
+                staff_spouse,
+                staff_father,
+                staff_code,
+                staff_street,
+                staff_dob,
+                staff_gender,
+                staff_place,
+                staff_district,
+                staff_state,
+                staff_cntry,
+                staff_pin,
+                staff_email,
+                staff_brief,
+                staff_mobile,
+                staff_phone,
+                staff_area,
+                staff_region,
+                newUserId,
+                userid
+            ]
+        );
 
         return res.json({
             status: "Success",
-            message: "Staff added successfully"
+            message: "Staff and user created successfully",
         });
+
     } catch (err) {
         console.error("Add staff error:", err);
         return res.status(500).json({
-            status: "fail",
+            status: "Database Error",
             error: err.message,
         });
     }
 });
+
 
 
 router.get("/getallcountry", verifytoken.verifyToken, async (req, res) => {
@@ -252,11 +386,36 @@ router.post(
                 });
             }
 
-            const query = "DELETE FROM staff_table WHERE staff_id = ?";
+            // 1️⃣ Get linked user_id
+            const staffRows = await dbconnect.query(
+                "SELECT staff_userid FROM staff_table WHERE staff_id = ?",
+                [staff_id]
+            );
 
-            const result = await dbconnect.query(query, [staff_id]);
+            if (!staffRows || staffRows.length === 0) {
+                return res.json({
+                    status: "Not Found",
+                    message: "Staff not found",
+                });
+            }
 
-            if (result.affectedRows === 0) {
+            const userId = staffRows[0].staff_userid;
+
+            // 2️⃣ Delete user
+            if (userId) {
+                await dbconnect.query(
+                    "DELETE FROM user_table WHERE user_id = ?",
+                    [userId]
+                );
+            }
+
+            // 3️⃣ Delete staff
+            const deleteResult = await dbconnect.query(
+                "DELETE FROM staff_table WHERE staff_id = ?",
+                [staff_id]
+            );
+
+            if (deleteResult.affectedRows === 0) {
                 return res.json({
                     status: "Not Found",
                     message: "Staff not found",
@@ -265,7 +424,7 @@ router.post(
 
             return res.json({
                 status: "success",
-                message: "Staff deleted successfully",
+                message: "Staff and user deleted successfully",
             });
 
         } catch (error) {
@@ -277,6 +436,7 @@ router.post(
         }
     }
 );
+
 
 
 //editstaff
@@ -321,107 +481,143 @@ router.get("/editstaff/:staff_id", verifytoken.verifyToken, async (req, res) => 
     }
 });
 
+// Update staff details
+router.post("/updatestaffdetails", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const {
+            staff_id,
+            staff_name,
+            staff_spouse,
+            staff_father,
+            staff_code,
+            staff_dob,
+            staff_gender,
+            staff_mobile,
+            staff_phone,
+            staff_email,
+            staff_brief,
+            staff_street,
+            staff_place,
+            staff_cntry,
+            staff_state,
+            staff_district,
+            staff_pin,
+            staff_status,
+            staff_area,
+            staff_region,
+            staff_password,
+            staff_updby,
+        } = req.body;
 
-// Update staff details (now includes staff_area)
-router.post(
-    "/updatestaffdetails",
-    verifytoken.verifyToken,
-    async (req, res) => {
-        try {
-            const {
-                staff_id,
-                staff_name,
-                staff_spouse,
-                staff_father,
-                staff_code,
-                staff_dob,
-                staff_gender,
-                staff_mobile,
-                staff_phone,
-                staff_email,
-                staff_brief,
-                staff_street,
-                staff_place,
-                staff_cntry,
-                staff_state,
-                staff_district,
-                staff_pin,
-                staff_status,
-                staff_area,  // Comma-separated area IDs
-                staff_region,  // Region ID
-                staff_updby,
-            } = req.body;
+        console.log("Update request for staff_id:", staff_id);
 
-            const query = `
-                UPDATE staff_table 
-                SET 
-                    staff_name = ?,
-                    staff_spouse = ?,
-                    staff_father = ?,
-                    staff_code = ?,
-                    staff_dob = ?,
-                    staff_gender = ?,
-                    staff_mobile = ?,
-                    staff_phone = ?,
-                    staff_email = ?,
-                    staff_brief = ?,
-                    staff_street = ?,
-                    staff_place = ?,
-                    staff_cntry = ?,
-                    staff_state = ?,
-                    staff_district = ?,
-                    staff_pin = ?,
-                    staff_status = ?,
-                    staff_area = ?,
-                    staff_region = ?,
-                    staff_updby = ?
-                WHERE staff_id = ?
-            `;
-
-            const result = await dbconnect.query(query, [
-                staff_name,
-                staff_spouse,
-                staff_father,
-                staff_code,
-                staff_dob,
-                staff_gender,
-                staff_mobile,
-                staff_phone,
-                staff_email,
-                staff_brief,
-                staff_street,
-                staff_place,
-                staff_cntry,
-                staff_state,
-                staff_district,
-                staff_pin,
-                staff_status,
-                staff_area,  // Include staff_area in update
-                staff_region,  // Include staff_region in update
-                staff_updby,
-                staff_id,
-            ]);
-
-            if (!result || result.affectedRows === 0) {
-                return res.json({
-                    status: "Failed",
-                    message: "No record updated",
-                });
-            }
-
+        if (!staff_password || staff_password.length < 6) {
             return res.json({
-                status: "updated",
-                message: "Successfully Updated",
-            });
-        } catch (err) {
-            console.error("Update staff error:", err);
-            return res.status(500).json({
-                status: "Database Error",
-                error: err.message,
+                status: "Failed",
+                message: "Password is required and must be at least 6 characters long",
             });
         }
+
+        // 1️⃣ Update staff_table
+        const staffResult = await dbconnect.query(
+            `
+            UPDATE staff_table
+            SET 
+                staff_name = ?,
+                staff_spouse = ?,
+                staff_father = ?,
+                staff_code = ?,
+                staff_dob = ?,
+                staff_gender = ?,
+                staff_mobile = ?,
+                staff_phone = ?,
+                staff_email = ?,
+                staff_brief = ?,
+                staff_street = ?,
+                staff_place = ?,
+                staff_cntry = ?,
+                staff_state = ?,
+                staff_district = ?,
+                staff_pin = ?,
+                staff_status = ?,
+                staff_area = ?,
+                staff_region = ?,
+                staff_pass = ?,
+                staff_updby = ?
+            WHERE staff_id = ?
+            `,
+            [
+                staff_name,
+                staff_spouse,
+                staff_father,
+                staff_code,
+                staff_dob,
+                staff_gender,
+                staff_mobile,
+                staff_phone,
+                staff_email,
+                staff_brief,
+                staff_street,
+                staff_place,
+                staff_cntry,
+                staff_state,
+                staff_district,
+                staff_pin,
+                staff_status,
+                staff_area,
+                staff_region,
+                staff_password,
+                staff_updby,
+                staff_id,
+            ]
+        );
+
+        if (!staffResult || staffResult.affectedRows === 0) {
+            return res.json({
+                status: "Failed",
+                message: "Staff not updated",
+            });
+        }
+
+        // 2️⃣ Update user_table (name + password)
+        await dbconnect.query(
+            `
+            UPDATE user_table
+            SET 
+                user_name = ?,
+                user_staffname = ?,
+                user_pass = ?
+            WHERE user_id = (
+                SELECT staff_userid 
+                FROM staff_table 
+                WHERE staff_id = ?
+            )
+            `,
+            [
+                staff_name, 
+                staff_name,     
+                staff_password, 
+                staff_id,
+            ]
+        );
+
+        return res.json({
+            status: "Success",
+            message: "Staff and user details updated successfully",
+        });
+
+    } catch (err) {
+        console.error("Update staff error:", err);
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
     }
-);
+});
+
+
+
+
 
 // Get all areas for dropdown
 router.get("/getallareas", verifytoken.verifyToken, async (req, res) => {
