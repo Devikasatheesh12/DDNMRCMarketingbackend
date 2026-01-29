@@ -780,4 +780,48 @@ router.get("/getstaffsbyarea/:area_id", verifytoken.verifyToken, async (req, res
         });
     }
 });
+
+/**
+ * GET /staff/getstaff
+ * Get staff details for the authenticated user
+ */
+router.get("/getstaff", verifytoken.verifyToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const query = `
+            SELECT
+                staff_id,
+                staff_name,
+                staff_code,
+                staff_mobile,
+                staff_email,
+                staff_status,
+                staff_userid
+            FROM staff_table
+            WHERE staff_userid = ?
+        `;
+
+        const result = await dbconnect.query(query, [userId]);
+
+        if (!result || result.length === 0) {
+            return res.status(404).json({
+                status: "Not Found",
+                message: "No staff record found for this user",
+            });
+        }
+
+        return res.json({
+            status: "Success",
+            staff: result[0],
+        });
+    } catch (err) {
+        console.error("Get staff error:", err);
+        return res.status(500).json({
+            status: "Database Error",
+            error: err.message,
+        });
+    }
+});
+
 module.exports = router;
