@@ -81,30 +81,179 @@ router.post("/addappointment", verifytoken.verifyToken, async (req, res) => {
 });
 
 
+// UPDATED: Get all appointments with role-based filtering
 router.get(
     "/getallappointments",
     verifytoken.verifyToken,
     async (req, res) => {
-        const query = `
-      SELECT 
-        appoint_id,
-        appoint_clientname,
-        appoint_clienttype,
-        appoint_appointmentdate,
-        appoint_staffname,
-        appoint_status
-      FROM appointments_tbl
-      ORDER BY appoint_appointmentdate DESC
-    `;
-
         try {
-            const result = await dbconnect.query(query);
+            // Get user_id from the token (assuming verifyToken adds it to req.user)
+            const userId = req.user?.user_id || req.user?.id;
+
+            if (!userId) {
+                return res.status(401).json({
+                    status: "Unauthorized",
+                    message: "User ID not found in token",
+                });
+            }
+
+            // Get user role and related information
+            const userQuery = `
+                SELECT 
+                    u.user_role,
+                    s.staff_region,
+                    s.staff_area,
+                    s.staff_id
+                FROM user_table u
+                LEFT JOIN staff_table s ON u.user_id = s.staff_userid
+                WHERE u.user_id = ?
+            `;
+
+            const userResult = await dbconnect.query(userQuery, [userId]);
+
+            if (!userResult || userResult.length === 0) {
+                return res.status(404).json({
+                    status: "Failed",
+                    message: "User not found",
+                });
+            }
+
+            const userRole = userResult[0].user_role;
+            const staffRegion = userResult[0].staff_region;
+            const staffArea = userResult[0].staff_area; // comma-separated values
+            const staffId = userResult[0].staff_id;
+
+            let query;
+            let queryParams = [];
+
+            // Role-based filtering
+            if (userRole === 1 || userRole === 2) {
+                // Admin (1) or Super Admin (2) - Show all appointments
+                query = `
+                    SELECT 
+                        appoint_id,
+                        appoint_clientname,
+                        appoint_clienttype,
+                        appoint_appointmentdate,
+                        appoint_staffname,
+                        appoint_status,
+                        appoint_userid,
+                        appoint_assigneduserid
+                    FROM appointments_tbl
+                    ORDER BY appoint_appointmentdate DESC
+                `;
+            } else if (userRole === 3) {
+                // Regional Manager - Show appointments in their region
+                query = `
+                    SELECT DISTINCT
+                        a.appoint_id,
+                        a.appoint_clientname,
+                        a.appoint_clienttype,
+                        a.appoint_appointmentdate,
+                        a.appoint_staffname,
+                        a.appoint_status,
+                        a.appoint_userid,
+                        a.appoint_assigneduserid
+                    FROM appointments_tbl a
+                    INNER JOIN staff_table s ON a.appoint_userid = s.staff_id
+                    WHERE s.staff_region = ?
+                    ORDER BY a.appoint_appointmentdate DESC
+                `;
+                queryParams = [staffRegion];
+            } else if (userRole === 4) {
+                // Area Manager - Show appointments in their areas
+                if (!staffArea) {
+                    return res.json({
+                        status: "Success",
+                        appointments: [],
+                    });
+                }
+
+                // Split comma-separated area IDs
+                const areaIds = staffArea.split(',').map(id => id.trim()).filter(id => id);
+
+                if (areaIds.length === 0) {
+                    return res.json({
+                        status: "Success",
+                        appointments: [],
+                    });
+                }
+
+                // Create placeholders for IN clause
+                const placeholders = areaIds.map(() => '?').join(',');
+
+                query = `
+                    SELECT DISTINCT
+                        a.appoint_id,
+                        a.appoint_clientname,
+                        a.appoint_clienttype,
+                        a.appoint_appointmentdate,
+                        a.appoint_staffname,
+                        a.appoint_status,
+                        a.appoint_userid,
+                        a.appoint_assigneduserid
+                    FROM appointments_tbl a
+                    INNER JOIN staff_table s ON a.appoint_userid = s.staff_id
+                    WHERE FIND_IN_SET(?, s.staff_area) > 0
+                       OR s.staff_area REGEXP ?
+                    ORDER BY a.appoint_appointmentdate DESC
+                `;
+                
+                // Create regex pattern for matching any of the area IDs
+                const regexPattern = areaIds.map(id => `(^|,)${id}(,|$)`).join('|');
+                queryParams = [areaIds[0], regexPattern];
+
+                // Alternative approach using multiple OR conditions
+                const orConditions = areaIds.map(() => 'FIND_IN_SET(?, s.staff_area) > 0').join(' OR ');
+                query = `
+                    SELECT DISTINCT
+                        a.appoint_id,
+                        a.appoint_clientname,
+                        a.appoint_clienttype,
+                        a.appoint_appointmentdate,
+                        a.appoint_staffname,
+                        a.appoint_status,
+                        a.appoint_userid,
+                        a.appoint_assigneduserid
+                    FROM appointments_tbl a
+                    INNER JOIN staff_table s ON a.appoint_userid = s.staff_id
+                    WHERE ${orConditions}
+                    ORDER BY a.appoint_appointmentdate DESC
+                `;
+                queryParams = [...areaIds];
+            } else if (userRole === 5) {
+                // Field Staff - Show only their own appointments
+                query = `
+                    SELECT 
+                        appoint_id,
+                        appoint_clientname,
+                        appoint_clienttype,
+                        appoint_appointmentdate,
+                        appoint_staffname,
+                        appoint_status,
+                        appoint_userid,
+                        appoint_assigneduserid
+                    FROM appointments_tbl
+                    WHERE appoint_userid = ? OR appoint_assigneduserid = ?
+                    ORDER BY appoint_appointmentdate DESC
+                `;
+                queryParams = [staffId, staffId];
+            } else {
+                // Unknown role - return empty array
+                return res.json({
+                    status: "Success",
+                    appointments: [],
+                });
+            }
+
+            const result = await dbconnect.query(query, queryParams);
 
             return res.json({
                 status: "Success",
                 appointments: result || [],
             });
         } catch (err) {
+            console.error("Get appointments error:", err);
             return res.status(500).json({
                 status: "Database Error",
                 error: err.message,
@@ -339,6 +488,7 @@ router.get(
         }
     }
 );
+
 router.get(
     "/bystaff/:staff_id",
     verifytoken.verifyToken,
