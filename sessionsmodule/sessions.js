@@ -25,6 +25,25 @@ router.post("/start", verifytoken.verifyToken, async (req, res) => {
   res.json({ sessionId: result.insertId });
 });
 
+router.get("/active", verifytoken.verifyToken, async (req, res) => {
+  const userId = req.user.id;
+
+  const rows = await dbconnect.query(
+    "SELECT id, start_time FROM work_sessions WHERE user_id = ? AND status = 'active'",
+    [userId]
+  );
+
+  if (rows.length === 0) {
+    return res.status(404).json({ message: "No active session" });
+  }
+
+  const session = rows[0];
+  res.json({
+    sessionId: session.id,
+    startedAt: session.start_time
+  });
+});
+
 router.post("/stop", verifytoken.verifyToken, async (req, res) => {
   const userId = req.user.id;
 
@@ -86,9 +105,50 @@ router.post("/locations/bulk", verifytoken.verifyToken, async (req, res) => {
 
   const result = await dbconnect.query(sql, [values]);
 
+  // Get the last (latest) location point
+  const lastPoint = points[points.length - 1];
+
+  // Fetch user_id from the session and update staff_coord in staff table
+  const sessionData = await dbconnect.query(
+    "SELECT user_id FROM work_sessions WHERE id = ?",
+    [sessionId]
+  );
+
+  if (sessionData.length > 0) {
+    const staffUserId = sessionData[0].user_id;
+    const staffCoord = `${lastPoint.lat},${lastPoint.lng}`;
+
+    await dbconnect.query(
+      "UPDATE staff_table SET staff_coord = ? WHERE staff_userid = ?",
+      [staffCoord, staffUserId]
+    );
+  }
+
   res.json({
     received: points.length,
     inserted: result.affectedRows
+  });
+});
+
+router.get("/getsessionlocations/:sessionId", verifytoken.verifyToken, async (req, res) => {
+  const { sessionId } = req.params;
+
+  // Fetch all location points for the session
+  const locationPoints = await dbconnect.query(
+    "SELECT lat, lng, device_timestamp FROM location_points WHERE session_id = ? ORDER BY device_timestamp ASC",
+    [sessionId]
+  );
+
+  // Transform the data to match the required format
+  const data = locationPoints.map(point => ({
+    latitude: point.lat,
+    longitude: point.lng,
+    timestamp: point.device_timestamp
+  }));
+
+  res.json({
+    status: "Success",
+    data: data
   });
 });
 
