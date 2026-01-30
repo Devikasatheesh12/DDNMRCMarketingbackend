@@ -1,7 +1,6 @@
-const express = require("express");
-const dbconnect = require("../dbconnection");
-const verifytoken = require("../tokenverify");
-
+import express from "express";
+import dbconnect from "../dbconnection.js";
+import verifytoken from "../tokenverify.js";
 const router = express.Router();
 
 router.get("/findallclinics", verifytoken.verifyToken, async (req, res) => {
@@ -338,4 +337,4 @@ router.get(
     }
 );
 
-module.exports = router;
+export default router;

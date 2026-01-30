@@ -1,6 +1,7 @@
-const express = require("express");
-const dbconnect = require("../dbconnection");
-const verifytoken = require("../tokenverify");
+
+import express from "express";
+import dbconnect from "../dbconnection.js";
+import verifytoken from "../tokenverify.js";
 
 const router = express.Router()
 
@@ -976,4 +977,4 @@ router.get("/getstaffsbyarea/:area_id", verifytoken.verifyToken, async (req, res
         });
     }
 });
-module.exports = router;
+export default router;

@@ -1,31 +1,36 @@
-const express = require("express");
-const cors = require("cors");
+import express from "express";
+import cors from "cors";
+
+import basepage from "./loginmodule/login.js";
+import userpage from "./usermodule/usermodule.js";
+import menupage from "./usermodule/menu.js";
+import programpage from "./usermodule/programs.js";
+import staffpage from "./staffmodule/staff.js";
+import doctorpage from "./doctormodule/doctormodule.js";
+import appointpage from "./appointments/appointments.js";
+import hospitalpage from "./hospital/hospital.js";
+import livetrackpage from "./livetrack/livetrack.js";
+import sessionspage from "./sessionsmodule/sessions.js";
+import areapage from "./area/area.js";
+import regionpage from "./area/region.js";
+import clinicpage from "./clinics/clinics.js";
 
 const app = express();
 
-app.use(cors({
-  origin: "http://localhost:3000",
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: [
+      "http://localhost:3000",
+      // "http://192.168.0.187:3000",
+    ],
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// REMOVE sessions completely (you are using JWT)
-const basepage = require("./loginmodule/login");
-const userpage = require("./usermodule/usermodule");
-const menupage = require("./usermodule/menu");
-const programpage = require("./usermodule/programs");
-const staffpage = require("./staffmodule/staff");
-const doctorpage = require("./doctormodule/doctormodule");
-const appointpage = require("./appointments/appointments.js");
-const hospitalpage = require("./hospital/hospital.js");
-const livetrackpage = require("./livetrack/livetrack.js");
-const sessionspage = require("./sessionsmodule/sessions.js")
-const areapage = require("./area/area.js")
-const regionpage = require("./area/region.js")
-const clinicpage = require("./clinics/clinics.js")
-// Mount with prefixes (IMPORTANT)
+// Mount routes
 app.use("/auth", basepage);
 app.use("/users", userpage);
 app.use("/menu", menupage);
@@ -37,6 +42,9 @@ app.use("/hospital", hospitalpage);
 app.use("/livetrack", livetrackpage);
 app.use("/sessions", sessionspage);
 app.use("/area", areapage);
-app.use("/clinic",clinicpage);
-app.use("/region",regionpage);
-app.listen(7500, () => console.log("Server started on port 7500"));
+app.use("/clinic", clinicpage);
+app.use("/region", regionpage);
+
+app.listen(7500, () => {
+  console.log("🚀 Server started on port 7500");
+});

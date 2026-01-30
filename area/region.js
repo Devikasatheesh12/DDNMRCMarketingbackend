@@ -1,7 +1,7 @@
-const express = require("express");
-const dbconnect = require("../dbconnection");
-const verifytoken = require("../tokenverify");
-const turf = require("@turf/turf");
+import express from "express";
+import dbconnect from "../dbconnection.js";
+import verifytoken from "../tokenverify.js";
+import * as turf from "@turf/turf";
 
 const router = express.Router();
 
@@ -272,4 +272,4 @@ router.post(
     }
 );
 
-module.exports = router;
+export default router;

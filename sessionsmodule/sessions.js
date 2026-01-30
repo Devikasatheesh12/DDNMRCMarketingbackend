@@ -1,6 +1,6 @@
-const express = require("express");
-const dbconnect = require("../dbconnection");
-const verifytoken = require("../tokenverify");
+import express from "express";
+import dbconnect from "../dbconnection.js";
+import verifytoken from "../tokenverify.js";
 
 const router = express.Router();
 
@@ -152,4 +152,4 @@ router.get("/getsessionlocations/:sessionId", verifytoken.verifyToken, async (re
   });
 });
 
-module.exports = router;
+export default router;

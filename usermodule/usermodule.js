@@ -1,6 +1,6 @@
-const express = require("express");
-const dbconnect = require("../dbconnection");
-const verifytoken = require("../tokenverify");
+import express from "express";
+import dbconnect from "../dbconnection.js";
+import verifytoken from "../tokenverify.js";
 
 const router = express.Router();
 
@@ -506,4 +506,5 @@ WHERE pgm_id IN (10,11,12,13,15,16,22,23)
 
 
 
-module.exports = router;
+export default router;
+

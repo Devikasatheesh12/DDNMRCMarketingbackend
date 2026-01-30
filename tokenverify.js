@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+import jwt from "jsonwebtoken";
 
 /**
  * JWT Authentication Middleware
@@ -34,4 +34,6 @@ function verifyToken(req, res, next) {
   );
 }
 
-module.exports = { verifyToken };
+export default {
+  verifyToken,
+};
