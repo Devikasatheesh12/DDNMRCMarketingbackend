@@ -307,6 +307,72 @@ router.get(
     }
 );
 
+/**
+ * POST /appointment/updateappointmentstatus
+ * Update appointment with follow-up details and status
+ */
+router.post(
+    "/updateappointmentstatus",
+    verifytoken.verifyToken,
+    async (req, res) => {
+        try {
+            const {
+                appoint_id,
+                appoint_followupdate,
+                appoint_followuptimefrom,
+                appoint_followuptimeto,
+                appoint_update,
+                appoint_status,
+            } = req.body;
+
+            if (!appoint_id) {
+                return res.status(400).json({
+                    status: "Failed",
+                    message: "Appointment ID is required",
+                });
+            }
+
+            const query = `
+                UPDATE appointments_tbl
+                SET
+                    appoint_followupdate = ?,
+                    appoint_followuptimefrom = ?,
+                    appoint_followuptimeto = ?,
+                    appoint_update = ?,
+                    appoint_status = ?
+                WHERE appoint_id = ?
+            `;
+
+            const result = await dbconnect.query(query, [
+                appoint_followupdate,
+                appoint_followuptimefrom,
+                appoint_followuptimeto,
+                appoint_update,
+                appoint_status,
+                appoint_id,
+            ]);
+
+            if (!result || result.affectedRows === 0) {
+                return res.json({
+                    status: "Failed",
+                    message: "No appointment updated",
+                });
+            }
+
+            return res.json({
+                status: "Success",
+                message: "Appointment updated successfully",
+            });
+        } catch (err) {
+            console.error("Update appointment status error:", err);
+            return res.status(500).json({
+                status: "Database Error",
+                error: err.message,
+            });
+        }
+    }
+);
+
 // delete appointment
 router.post(
     "/deleteappointment/:appointment_id",
