@@ -41,7 +41,7 @@ router.get("/findallactivehospitals", verifytoken.verifyToken, async (req, res) 
             h.hosp_website,
             c.cntry_name,
             s.state_name,
-            d.district_name,
+            d.district_name, 
             st.staff_name,
             st.staff_code
         FROM hospital_tbl h

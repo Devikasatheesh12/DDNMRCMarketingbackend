@@ -186,6 +186,20 @@ router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
             });
         }
 
+        // Auto-generate username from email prefix (e.g. "john" from "john@gmail.com")
+        const user_name = staff_email.split("@")[0].toLowerCase();
+
+        // Check if username already exists
+        const existingUser = await dbconnect.query(
+            `SELECT user_id FROM user_table WHERE user_name = ?`,
+            [user_name]
+        );
+        if (existingUser.length > 0) {
+            return res.status(400).json({
+                status: "fail",
+                message: `Username '${user_name}' already exists. Use a different email.`,
+            });
+        }
 
         const userResult = await dbconnect.query(
             `
@@ -200,8 +214,8 @@ router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
             VALUES (?, ?, ?, ?,?)
             `,
             [
-                staff_name,
-                staff_name,
+                user_name,   // e.g. "john" from "john@gmail.com"
+                staff_name,  // full name e.g. "John Doe"
                 staff_pass,
                 5,
                 userid
@@ -277,6 +291,7 @@ router.post("/addstaff", verifytoken.verifyToken, async (req, res) => {
         });
     }
 });
+
 
 
 
@@ -511,7 +526,7 @@ router.post("/updatestaffdetails", verifytoken.verifyToken, async (req, res) => 
         } = req.body;
 
         console.log("Update request for staff_id:", staff_id);
-
+        const dobValue = staff_dob === '' ? null : staff_dob;
         if (!staff_password || staff_password.length < 6) {
             return res.json({
                 status: "Failed",
@@ -552,7 +567,7 @@ router.post("/updatestaffdetails", verifytoken.verifyToken, async (req, res) => 
                 staff_spouse,
                 staff_father,
                 staff_code,
-                staff_dob,
+                dobValue,
                 staff_gender,
                 staff_mobile,
                 staff_phone,
@@ -595,9 +610,9 @@ router.post("/updatestaffdetails", verifytoken.verifyToken, async (req, res) => 
             )
             `,
             [
-                staff_name, 
-                staff_name,     
-                staff_password, 
+                staff_name,
+                staff_name,
+                staff_password,
                 staff_id,
             ]
         );
@@ -873,6 +888,7 @@ router.get("/getareasbyareamanager/:area_manager_id", verifytoken.verifyToken, a
         });
     }
 });
+
 router.get("/getstaffs", verifytoken.verifyToken, async (req, res) => {
     try {
         const query = `

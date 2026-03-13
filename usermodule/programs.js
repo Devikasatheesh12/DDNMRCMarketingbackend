@@ -11,7 +11,7 @@ router.get("/getprogramtree", verifytoken.verifyToken, async (req, res) => {
       pgm_serial, seq, pgm_status
     ) AS (
       SELECT 
-        p.pgm_id, p.pgm_menu, p.pgm_url, p.pgm_icon, p.pgm_parent, CAST('#' AS CHAR) AS pgm_parentname, 
+        p.pgm_id, p.pgm_menu, p.pgm_url, p.pgm_icon, p.pgm_parent, CAST('#' AS CHAR(255)) AS pgm_parentname, 
         p.pgm_serial, CAST(p.pgm_id AS CHAR) AS seq, p.pgm_status
       FROM programs_tbl p 
       WHERE p.pgm_status = 1 AND p.pgm_parent = 0
@@ -29,6 +29,7 @@ router.get("/getprogramtree", verifytoken.verifyToken, async (req, res) => {
     SELECT * FROM treeview
     ORDER BY seq, pgm_serial;
   `;
+
 
     try {
         const result = await dbconnect.query(query);

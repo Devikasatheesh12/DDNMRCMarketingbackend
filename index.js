@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-
+import path from "path";
 import basepage from "./loginmodule/login.js";
 import userpage from "./usermodule/usermodule.js";
 import menupage from "./usermodule/menu.js";
@@ -10,6 +10,7 @@ import doctorpage from "./doctormodule/doctormodule.js";
 import appointpage from "./appointments/appointments.js";
 import hospitalpage from "./hospital/hospital.js";
 import livetrackpage from "./livetrack/livetrack.js";
+import reportpage from "./livetrack/report.js";
 import sessionspage from "./sessionsmodule/sessions.js";
 import areapage from "./area/area.js";
 import regionpage from "./area/region.js";
@@ -26,6 +27,17 @@ app.use(
     credentials: true,
   })
 );
+// app.use(
+//   cors({
+//     origin: [
+//       "http://localhost:3000",
+//       "http://66.116.206.254:3000",
+//       "http://66.116.206.254",
+//       "https://ddcpharmacy.com"
+//     ],
+//     credentials: true,
+//   })
+// );
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -44,6 +56,16 @@ app.use("/sessions", sessionspage);
 app.use("/area", areapage);
 app.use("/clinic", clinicpage);
 app.use("/region", regionpage);
+app.use("/report", reportpage);
+app.use(
+  "/reports",
+  express.static(path.join(process.cwd(), "uploads/reports"))
+);
+
+// app.use(
+//   "/ddcMarketing/reports",
+//   express.static(path.join(process.cwd(), "uploads/reports"))
+// );
 
 app.listen(7500, () => {
   console.log("🚀 Server started on port 7500");
